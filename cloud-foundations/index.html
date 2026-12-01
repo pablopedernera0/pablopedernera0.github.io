@@ -245,6 +245,7 @@
     const PARA = 'pedernera.pablo@terciariourquiza.edu.ar';
     const ID = 'inscripcion-cloud-foundations-2026';
     const $ = (id) => document.getElementById(id);
+    const CIERRE = Date.parse('2026-12-02T00:00:00-03:00');
 
     const ROLES = { estudiante: 'Estudiante', egresado: 'Egresado/a', docente: 'Docente' };
 
@@ -257,6 +258,7 @@
 
     $('form').addEventListener('submit', (ev) => {
         ev.preventDefault();
+        if (Date.now() >= CIERRE) { cerrarInscripcion(); return; }
         const msg = $('msg');
         msg.className = 'msg err';
         const nombre = $('nombre').value.trim().replace(/\s+/g, ' ');
@@ -309,15 +311,32 @@
     });
 </script>
 <script>
-    // Pasadas las 24:00 del 1/12 (hora argentina) la inscripción se cierra sola.
-    if (Date.now() >= Date.parse('2026-12-02T00:00:00-03:00')) {
-        document.getElementById('aviso-cierre').innerHTML =
+    // Cierre de la inscripción: 24:00 del martes 1/12 (hora argentina).
+    // Se controla al cargar la página, cada 30 segundos (para quien la dejó abierta),
+    // al tocar "Preparar mail" y al tocar los botones de envío.
+    function inscripcionCerrada() {
+        return Date.now() >= CIERRE;
+    }
+    function cerrarInscripcion() {
+        $('aviso-cierre').innerHTML =
             '<p><strong>La inscripción cerró el martes 1/12 a las 24:00.</strong> ' +
             'Si te inscribiste, el miércoles 2/12 te llega la invitación de AWS Academy (revisá spam).</p>';
-        document.getElementById('form').classList.add('hidden');
-        document.getElementById('envio').classList.add('hidden');
-        document.querySelector('.cta').classList.add('hidden');
+        ['form', 'envio'].forEach((id) => $(id).classList.add('hidden'));
+        document.querySelectorAll('.cta').forEach((el) => el.classList.add('hidden'));
+        $('aviso-cierre').scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+    if (inscripcionCerrada()) {
+        cerrarInscripcion();
+    } else {
+        const reloj = setInterval(() => {
+            if (inscripcionCerrada()) { clearInterval(reloj); cerrarInscripcion(); }
+        }, 30000);
+    }
+    ['mail-gmail', 'mail-outlook', 'mail-app', 'copiar'].forEach((id) => {
+        $(id).addEventListener('click', (ev) => {
+            if (inscripcionCerrada()) { ev.preventDefault(); ev.stopImmediatePropagation(); cerrarInscripcion(); }
+        }, true);
+    });
 </script>
 </body>
 </html>
