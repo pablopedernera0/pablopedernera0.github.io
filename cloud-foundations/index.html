@@ -102,7 +102,12 @@
         <div class="dato"><div class="k">Cursada</div><div class="v">3/12/2026 – 26/2/2027</div><div class="s">a tu ritmo</div></div>
         <div class="dato"><div class="k">Dedicación</div><div class="v">≈ 20 h en total</div><div class="s">menos de 2 h por semana (estimado)</div></div>
         <div class="dato"><div class="k">Encuentros online</div><div class="v">2</div><div class="s">jueves 3/12 y jueves 18/2</div></div>
-        <div class="dato"><div class="k">Inscripción</div><div class="v">hasta el lunes 30/11</div><div class="s">con el formulario de abajo</div></div>
+        <div class="dato"><div class="k">Inscripción</div><div class="v">hasta el martes 1/12, 24:00</div><div class="s">con el formulario de abajo</div></div>
+    </div>
+
+    <div class="aviso" id="aviso-cierre">
+        <p><strong>Última oportunidad: recibimos inscripciones hasta las 24:00 de hoy, martes 1/12.</strong>
+        El miércoles 2/12 cargamos la lista en AWS Academy y te llega la invitación.</p>
     </div>
 
     <a class="cta" href="#inscripcion">Inscribirme</a>
@@ -130,8 +135,8 @@
     <table>
         <thead><tr><th>Cuándo</th><th>Qué</th></tr></thead>
         <tbody>
-            <tr><td>Hasta lun 30/11</td><td>Inscripción con el formulario de esta página.</td></tr>
-            <tr><td>1 y 2/12</td><td>Te llega el mail de AWS Academy con la invitación al curso (asunto <em>"Invitación al curso"</em>; puede tardar unos minutos y caer en spam).</td></tr>
+            <tr><td>Hasta mar 1/12, 24:00</td><td>Inscripción con el formulario de esta página.</td></tr>
+            <tr><td>Mié 2/12</td><td>Te llega el mail de AWS Academy con la invitación al curso (asunto <em>"Invitación al curso"</em>; puede tardar unos minutos y caer en spam).</td></tr>
             <tr><td>Jue 3/12</td><td><strong>Encuentro online de arranque:</strong> cómo entrar, cómo se cursa, cómo se usan los laboratorios y qué pide la insignia. El link y la hora llegan por mail.</td></tr>
             <tr><td>Diciembre</td><td>Ritmo sugerido: los primeros módulos antes de las fiestas.</td></tr>
             <tr><td>Enero</td><td>Los módulos del medio.</td></tr>
@@ -302,6 +307,17 @@
             $('mail-cuerpo').select();
         }
     });
+</script>
+<script>
+    // Pasadas las 24:00 del 1/12 (hora argentina) la inscripción se cierra sola.
+    if (Date.now() >= Date.parse('2026-12-02T00:00:00-03:00')) {
+        document.getElementById('aviso-cierre').innerHTML =
+            '<p><strong>La inscripción cerró el martes 1/12 a las 24:00.</strong> ' +
+            'Si te inscribiste, el miércoles 2/12 te llega la invitación de AWS Academy (revisá spam).</p>';
+        document.getElementById('form').classList.add('hidden');
+        document.getElementById('envio').classList.add('hidden');
+        document.querySelector('.cta').classList.add('hidden');
+    }
 </script>
 </body>
 </html>
