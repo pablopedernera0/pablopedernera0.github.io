@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulos 1 a 3 · Conceptos, facturación e infraestructura · Apuntes de refuerzo</title>
+    <meta name="description" content="Repaso de los módulos 1 a 3 de AWS Academy Cloud Foundations: ventajas de la nube, modelos de servicio, AWS CAF, precios, costo total de propiedad, herramientas de costos, planes de soporte e infraestructura global. Con ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulos 1 a 3</p>
+    <span class="eyebrow">Módulos 1 a 3 · Repaso</span>
+    <h1>Conceptos, facturación e infraestructura: repaso</h1>
+    <p class="bajada">Los tres primeros módulos son los más sencillos del curso, pero de acá sale una buena parte de las
+    preguntas del examen Cloud Practitioner. Este repaso junta lo que más se pregunta y dónde están las trampas.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los precios, la capa gratuita y los planes de soporte cambian: antes de decidir algo real,
+    revisá la página oficial de AWS.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#m1">Módulo 1: qué es la nube y por qué conviene</a></li>
+            <li><a href="#caf">Módulo 1: migrar a la nube (AWS CAF)</a></li>
+            <li><a href="#m2">Módulo 2: cómo se paga</a></li>
+            <li><a href="#costos">Módulo 2: herramientas de costos y Organizations</a></li>
+            <li><a href="#soporte">Módulo 2: planes de soporte</a></li>
+            <li><a href="#m3">Módulo 3: infraestructura global</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="m1">1. Módulo 1: qué es la nube y por qué conviene</h2>
+    <p><strong>Computación en la nube:</strong> recursos de TI (servidores, almacenamiento, bases de datos, software)
+    <strong>a pedido</strong>, por Internet, <strong>pagando por lo que usás</strong>.</p>
+
+    <h3>Modelos de servicio</h3>
+    <table>
+        <tr><th>Modelo</th><th>Te dan</th><th>Vos administrás</th><th>Ejemplo en AWS</th></tr>
+        <tr><td><strong>IaaS</strong> (infraestructura)</td><td>Servidores, red, almacenamiento</td><td>SO, aplicaciones, datos</td><td>Amazon EC2</td></tr>
+        <tr><td><strong>PaaS</strong> (plataforma)</td><td>Un entorno listo para subir código</td><td>Aplicación y datos</td><td>Elastic Beanstalk</td></tr>
+        <tr><td><strong>SaaS</strong> (software)</td><td>La aplicación terminada</td><td>Solo su uso y tus datos</td><td>Amazon WorkMail, o Gmail fuera de AWS</td></tr>
+    </table>
+
+    <h3>Modelos de implementación</h3>
+    <ul>
+        <li><strong>Nube:</strong> todo corre en la nube.</li>
+        <li><strong>Híbrido:</strong> una parte en la nube y otra en el centro de datos propio, conectadas.</li>
+        <li><strong>En las instalaciones</strong> (<em>on-premises</em>, también llamada "nube privada"): todo en el centro de
+            datos propio, con herramientas de virtualización.</li>
+    </ul>
+
+    <h3>Las seis ventajas de la nube</h3>
+    <p>Aparecen casi siempre. Conviene reconocerlas por su nombre y por un ejemplo:</p>
+    <table>
+        <tr><th>Ventaja</th><th>En criollo</th></tr>
+        <tr><td><strong>Cambiar gastos de capital por gastos variables</strong></td><td>No comprás servidores por adelantado: pagás mes a mes lo que usás</td></tr>
+        <tr><td><strong>Beneficiarse de economías de escala masivas</strong></td><td>AWS compra por millones y te traslada precios más bajos</td></tr>
+        <tr><td><strong>Dejar de adivinar la capacidad</strong></td><td>Ni servidores de más ociosos, ni de menos colapsados: escalás según la demanda</td></tr>
+        <tr><td><strong>Aumentar la velocidad y la agilidad</strong></td><td>Un servidor nuevo en minutos, no en semanas de compras</td></tr>
+        <tr><td><strong>Dejar de gastar en mantener centros de datos</strong></td><td>Tu equipo trabaja en lo que importa al negocio, no en refrigeración y cableado</td></tr>
+        <tr><td><strong>Alcance global en minutos</strong></td><td>Desplegás en otra región del mundo con unos clics</td></tr>
+    </table>
+    <div class="caja trampa">
+        <p>"Cambiar gastos de capital (CapEx) por gastos variables (OpEx)": el gasto de capital es la compra grande por
+        adelantado (los servidores); el variable, el que depende del uso. Si una opción dice "pagar por adelantado el
+        hardware", no es una ventaja de la nube.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="caf">2. Módulo 1: migrar a la nube (AWS CAF)</h2>
+    <p>El <strong>AWS Cloud Adoption Framework</strong> (CAF) es una guía para que una organización planifique la migración.
+    Organiza el trabajo en <strong>seis perspectivas</strong>:</p>
+    <table>
+        <tr><th>Perspectiva</th><th>Mira</th><th>Quiénes suelen estar</th></tr>
+        <tr><td><strong>Negocio</strong></td><td>Que la inversión en la nube sirva a los objetivos del negocio</td><td>Dirección, finanzas</td></tr>
+        <tr><td><strong>Personas</strong></td><td>Capacitación, roles, cambio cultural</td><td>Recursos humanos</td></tr>
+        <tr><td><strong>Gobernanza</strong></td><td>Riesgos, presupuestos, cumplimiento</td><td>Gestión de proyectos, auditoría</td></tr>
+        <tr><td><strong>Plataforma</strong></td><td>Diseñar y construir la arquitectura en la nube</td><td>Arquitectos, ingenieros</td></tr>
+        <tr><td><strong>Seguridad</strong></td><td>Identidades, protección de datos, respuesta a incidentes</td><td>Seguridad informática</td></tr>
+        <tr><td><strong>Operaciones</strong></td><td>Que los servicios funcionen día a día</td><td>Operaciones, soporte</td></tr>
+    </table>
+    <p>Las tres primeras son más <strong>de negocio</strong>; las tres últimas, más <strong>técnicas</strong>.</p>
+    <h3>Estrategias de migración (las "7 R")</h3>
+    <table>
+        <tr><th>Estrategia</th><th>Qué se hace con la aplicación</th></tr>
+        <tr><td><strong>Rehost</strong> ("levantar y trasladar")</td><td>Se mueve tal cual a la nube</td></tr>
+        <tr><td><strong>Replatform</strong></td><td>Se mueve con algún ajuste (por ejemplo, la base pasa a RDS)</td></tr>
+        <tr><td><strong>Refactor</strong></td><td>Se rediseña para aprovechar la nube (por ejemplo, a sin servidor)</td></tr>
+        <tr><td><strong>Repurchase</strong></td><td>Se cambia por un producto SaaS</td></tr>
+        <tr><td><strong>Relocate</strong></td><td>Se trasladan entornos virtualizados enteros sin cambios</td></tr>
+        <tr><td><strong>Retain</strong></td><td>Se deja donde está, por ahora</td></tr>
+        <tr><td><strong>Retire</strong></td><td>Se da de baja porque ya no hace falta</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="m2">3. Módulo 2: cómo se paga</h2>
+    <h3>Los tres costos de base</h3>
+    <ul>
+        <li><strong>Cómputo:</strong> por tiempo de uso (por hora o por segundo).</li>
+        <li><strong>Almacenamiento:</strong> por GB guardado.</li>
+        <li><strong>Transferencia de datos:</strong> la de <strong>salida</strong> se cobra; la de <strong>entrada</strong>, en
+            general, es gratis. Entre servicios de la misma región, muchas veces también.</li>
+    </ul>
+    <h3>Los principios de precios</h3>
+    <ul>
+        <li><strong>Pagás por lo que usás</strong>, sin contratos largos.</li>
+        <li><strong>Pagás menos cuando reservás</strong>: compromisos de 1 o 3 años (instancias reservadas, Savings Plans; ver
+            <a href="../ec2/#precios">módulo 6</a>).</li>
+        <li><strong>Pagás menos por unidad cuando usás más</strong>: descuentos por volumen (por ejemplo, en S3).</li>
+    </ul>
+    <p>Hay servicios <strong>sin costo propio</strong>: IAM, VPC, Elastic Beanstalk, Auto Scaling, CloudFormation y
+    Organizations. Lo que se paga son los recursos que crean o usan (las instancias, el balanceador…).</p>
+    <p>La <strong>capa gratuita</strong> de AWS ofrece algunos servicios gratis dentro de ciertos límites y créditos o
+    pruebas para cuentas nuevas. Sus condiciones cambiaron varias veces: para el curso no hace falta, porque los labs corren
+    en el entorno de AWS Academy.</p>
+
+    <h3>Costo total de propiedad (TCO)</h3>
+    <p>Para comparar un centro de datos propio con la nube no alcanza con el precio del servidor. Hay que sumar lo que no se
+    ve:</p>
+    <table>
+        <tr><th>En las instalaciones, además del servidor…</th><th>En la nube</th></tr>
+        <tr><td>Espacio, energía, refrigeración</td><td>Incluido</td></tr>
+        <tr><td>Red, cableado, enlaces</td><td>Incluido (se paga la transferencia de salida)</td></tr>
+        <tr><td>Personal para instalar, parchear y reemplazar hardware</td><td>Lo hace AWS</td></tr>
+        <tr><td>Capacidad de sobra para los picos, que el resto del año no se usa</td><td>Se escala según la demanda</td></tr>
+        <tr><td>Renovar el hardware cada pocos años</td><td>No hace falta</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="costos">4. Módulo 2: herramientas de costos y Organizations</h2>
+    <table>
+        <tr><th>Si querés…</th><th>Usás</th></tr>
+        <tr><td><strong>Estimar</strong> cuánto va a costar algo antes de crearlo</td><td><strong>AWS Pricing Calculator</strong></td></tr>
+        <tr><td><strong>Analizar</strong> lo que ya gastaste, con gráficos, y ver una proyección</td><td><strong>AWS Cost Explorer</strong></td></tr>
+        <tr><td>Recibir una <strong>alerta</strong> si el gasto pasa un monto</td><td><strong>AWS Budgets</strong></td></tr>
+        <tr><td>El detalle <strong>más completo</strong> del gasto, línea por línea, para procesar</td><td><strong>AWS Cost and Usage Report</strong></td></tr>
+        <tr><td>Ver las facturas y el resumen del mes</td><td>El <strong>panel de facturación</strong></td></tr>
+    </table>
+    <div class="caja examen">
+        <p>Pasado → Cost Explorer. Futuro (estimar algo nuevo) → Pricing Calculator. Avisarme → Budgets.</p>
+    </div>
+    <h3>AWS Organizations</h3>
+    <ul>
+        <li>Agrupa varias cuentas bajo una cuenta de administración, ordenadas en unidades organizativas.</li>
+        <li><strong>Facturación unificada:</strong> una sola factura para todas las cuentas, y el uso <strong>se suma</strong>
+            para los descuentos por volumen.</li>
+        <li>Las políticas de control de servicios (SCP) limitan lo que se puede hacer en cada cuenta (ver
+            <a href="../iam/#organizations">módulo 4</a>).</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="soporte">5. Módulo 2: planes de soporte</h2>
+    <table>
+        <tr><th>Plan</th><th>Para</th><th>Lo que lo distingue</th></tr>
+        <tr><td><strong>Basic</strong></td><td>Todos (gratis)</td><td>Documentación, foros, verificaciones básicas de Trusted Advisor, AWS Health. Sin soporte técnico por casos</td></tr>
+        <tr><td><strong>Developer</strong></td><td>Pruebas y desarrollo</td><td>Consultas técnicas por mail en horario laboral</td></tr>
+        <tr><td><strong>Business</strong></td><td>Cargas de producción</td><td>Atención 24/7 por teléfono, chat y mail; todas las verificaciones de Trusted Advisor; respuesta en menos de 1 hora si producción está caída</td></tr>
+        <tr><td><strong>Enterprise On-Ramp</strong></td><td>Producción y cargas críticas</td><td>Respuesta en menos de 30 minutos ante cargas críticas caídas; acceso a un grupo de gerentes técnicos de cuenta</td></tr>
+        <tr><td><strong>Enterprise</strong></td><td>Cargas críticas para el negocio</td><td><strong>Gerente técnico de cuenta (TAM) asignado</strong>; respuesta en menos de 15 minutos ante cargas críticas caídas</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>"<strong>TAM</strong> (gerente técnico de cuenta) asignado" → Enterprise. "El plan más económico con
+        <strong>todas</strong> las verificaciones de Trusted Advisor y soporte 24/7" → Business.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="m3">6. Módulo 3: infraestructura global</h2>
+    <table>
+        <tr><th>Pieza</th><th>Qué es</th><th>Para recordar</th></tr>
+        <tr><td><strong>Región</strong></td><td>Una zona geográfica con varias zonas de disponibilidad</td><td>Aisladas entre sí: los datos no salen de una región salvo que lo decidas</td></tr>
+        <tr><td><strong>Zona de disponibilidad</strong> (AZ)</td><td>Uno o más centros de datos, con energía y red propias</td><td>Separadas por kilómetros, unidas por enlaces de baja latencia. Una región tiene varias (en general, tres o más)</td></tr>
+        <tr><td><strong>Ubicación perimetral</strong> (<em>edge location</em>)</td><td>Un punto de presencia cerca de los usuarios</td><td>Las usan CloudFront y Route 53. Hay muchas más que regiones</td></tr>
+    </table>
+    <h3>Cómo elegir una región</h3>
+    <ol>
+        <li><strong>Leyes y normas</strong> sobre dónde deben estar los datos (gobernanza de datos). Suele ser lo primero.</li>
+        <li><strong>Cercanía</strong> con los usuarios (latencia).</li>
+        <li><strong>Disponibilidad de servicios:</strong> no todos los servicios están en todas las regiones.</li>
+        <li><strong>Costo:</strong> el mismo servicio puede costar distinto según la región.</li>
+    </ol>
+    <div class="caja examen">
+        <p>Para <strong>alta disponibilidad</strong>, desplegar en <strong>varias zonas de disponibilidad</strong>. Para
+        sobrevivir a la caída de una región entera, o para estar cerca de usuarios en otro continente, <strong>varias
+        regiones</strong>.</p>
+    </div>
+    <h3>Las categorías de servicios</h3>
+    <p>La sección 2 del módulo 3 recorre las categorías de servicios de AWS: informática, almacenamiento, bases de datos,
+    redes, seguridad, administración, costos. Son los temas de los módulos 4 a 10: no hace falta memorizar la lista
+    ahora. Para usar AWS hay tres caminos: la <strong>consola</strong> (navegador), la <strong>CLI</strong> (línea de
+    comandos) y los <strong>SDK</strong> (desde el código de un programa).</p>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">7. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">1. Una empresa deja de comprar servidores cada 4 años y pasa a pagar por mes lo que usa. ¿Qué ventaja de la nube es?</p>
+        <div class="opciones"><button>Alcance global en minutos</button><button>Cambiar gastos de capital por gastos variables</button><button>Economías de escala</button></div>
+        <p class="explicacion">La compra por adelantado (gasto de capital) se reemplaza por un gasto que depende del uso.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">2. Una tienda compraba servidores para aguantar el Hot Sale, y el resto del año sobraban. ¿Qué ventaja resuelve eso?</p>
+        <div class="opciones"><button>Aumentar la velocidad y la agilidad</button><button>Dejar de gastar en mantener centros de datos</button><button>Dejar de adivinar la capacidad</button></div>
+        <p class="explicacion">En la nube se escala para el pico y se vuelve a bajar: no hay que comprar por las dudas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">3. Elastic Beanstalk, donde subís el código y AWS arma el entorno, ¿qué modelo de servicio es?</p>
+        <div class="opciones"><button>PaaS</button><button>IaaS</button><button>SaaS</button></div>
+        <p class="explicacion">Te dan una plataforma lista: vos ponés la aplicación y los datos.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">4. En el AWS CAF, ¿qué perspectiva se ocupa de capacitar al personal y del cambio cultural?</p>
+        <div class="opciones"><button>Gobernanza</button><button>Personas</button><button>Operaciones</button></div>
+        <p class="explicacion">La perspectiva de personas trata los roles, las habilidades y la gestión del cambio.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">5. Querés saber cuánto va a costar por mes una arquitectura que todavía no creaste. ¿Qué herramienta usás?</p>
+        <div class="opciones"><button>AWS Cost Explorer</button><button>AWS Budgets</button><button>AWS Pricing Calculator</button></div>
+        <p class="explicacion">La calculadora estima lo que todavía no existe. Cost Explorer analiza lo ya gastado.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">6. Querés un mail si el gasto del mes pasa los 50 dólares. ¿Qué usás?</p>
+        <div class="opciones"><button>AWS Budgets</button><button>AWS Pricing Calculator</button><button>AWS Artifact</button></div>
+        <p class="explicacion">Budgets define un presupuesto y avisa cuando el gasto real o el proyectado lo pasa.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">7. Una empresa con 12 cuentas de AWS quiere una sola factura y sumar el uso para obtener descuentos por volumen. ¿Qué usa?</p>
+        <div class="opciones"><button>AWS Cost Explorer</button><button>AWS Organizations con facturación unificada</button><button>Un plan de soporte Enterprise</button></div>
+        <p class="explicacion">La facturación unificada de Organizations junta las cuentas en una factura y suma el uso.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">8. ¿Qué plan de soporte incluye un gerente técnico de cuenta (TAM) asignado?</p>
+        <div class="opciones"><button>Developer</button><button>Business</button><button>Enterprise</button></div>
+        <p class="explicacion">El TAM asignado es exclusivo de Enterprise. Enterprise On-Ramp da acceso a un grupo de TAM, no a uno propio.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">9. Por ley, los datos de los pacientes de un hospital no pueden salir del país. ¿Qué es lo primero a considerar al elegir la región?</p>
+        <div class="opciones"><button>Las leyes sobre dónde deben estar los datos</button><button>El costo</button><button>La cantidad de servicios disponibles</button></div>
+        <p class="explicacion">Las normas de gobernanza de datos van primero: si una región no las cumple, queda descartada aunque sea más barata o más cercana.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">10. ¿Qué es una zona de disponibilidad?</p>
+        <div class="opciones"><button>Una ubicación perimetral para el caché de CloudFront</button><button>Uno o más centros de datos dentro de una región, con energía y red propias</button><button>Una región de respaldo</button></div>
+        <p class="explicacion">Cada región tiene varias AZ aisladas entre sí; repartir una aplicación entre ellas da alta disponibilidad.</p>
+    </div>
+
+    <p>Seguí con el <a href="../iam/">módulo 4: IAM y seguridad</a>, o volvé al <a href="../">índice de apuntes</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+</body>
+</html>

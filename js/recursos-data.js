@@ -45,7 +45,7 @@ const RECURSOS = [
         tipo: "guia",
         carpeta: "cloud-foundations/apuntes",
         icono: "☁️",
-        descripcion: "Repaso de los módulos 4 a 10 de AWS Academy Cloud Foundations (IAM, VPC, EC2, almacenamiento, bases de datos, arquitectura, monitoreo y escalado): esquemas, calculadoras, guía de los laboratorios y ejercicios con corrección al instante.",
+        descripcion: "Repaso de los 10 módulos de AWS Academy Cloud Foundations (conceptos y facturación, IAM, VPC, EC2, almacenamiento, bases de datos, arquitectura, monitoreo y escalado): esquemas, calculadoras, guía de los laboratorios y ejercicios con corrección al instante.",
         fecha: "2026-12-14"
     },
     {
