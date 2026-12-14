@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 5 · Redes y VPC · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 5 de AWS Academy Cloud Foundations: CIDR, Amazon VPC, subredes, gateways, tablas de rutas, grupos de seguridad y ACL de red, Route 53 y CloudFront. Con calculadora y ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 5</p>
+    <span class="eyebrow">Módulo 5 · Redes y entrega de contenido</span>
+    <h1>VPC y redes: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 5 con una calculadora de CIDR, el diagrama del laboratorio y ejercicios.
+    Sigue el orden de las secciones del curso.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los nombres y rangos del laboratorio pueden cambiar: seguí siempre la guía del lab.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#basicos">Conceptos básicos de redes: IP y CIDR</a></li>
+            <li><a href="#vpc">Amazon VPC y subredes</a></li>
+            <li><a href="#redes-vpc">Redes de VPC: gateways y tablas de rutas</a></li>
+            <li><a href="#seguridad">Seguridad de la VPC: grupos de seguridad y ACL de red</a></li>
+            <li><a href="#lab">Laboratorio 2: la VPC que vas a armar</a></li>
+            <li><a href="#route53">Route 53</a></li>
+            <li><a href="#cloudfront">CloudFront</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="basicos">1. Conceptos básicos de redes: IP y CIDR</h2>
+    <p>Una dirección <strong>IPv4</strong> tiene 32 bits, escritos como cuatro números de 0 a 255: <code>10.0.1.25</code>.
+    La <strong>notación CIDR</strong> agrega una barra y un número: cuántos de esos 32 bits son <strong>fijos</strong>
+    (identifican la red). Los que quedan libres son para los equipos.</p>
+    <p><strong>Cantidad de direcciones = 2<sup>(32 − prefijo)</sup></strong></p>
+    <table>
+        <tr><th>CIDR</th><th>Bits libres</th><th>Direcciones</th><th>Usables en AWS (−5)</th><th>Uso típico</th></tr>
+        <tr><td><code>/16</code></td><td>16</td><td>65.536</td><td>65.531</td><td>VPC (el máximo permitido)</td></tr>
+        <tr><td><code>/20</code></td><td>12</td><td>4.096</td><td>4.091</td><td>Subredes de la VPC por defecto</td></tr>
+        <tr><td><code>/24</code></td><td>8</td><td>256</td><td>251</td><td>Subred típica</td></tr>
+        <tr><td><code>/28</code></td><td>4</td><td>16</td><td>11</td><td>La subred más chica permitida</td></tr>
+    </table>
+    <div class="caja examen">
+        <p><strong>Cuanto más grande el número después de la barra, más chica la red.</strong> Una VPC puede ir de
+        <code>/16</code> (la más grande) a <code>/28</code> (la más chica).</p>
+    </div>
+
+    <h3>Las 5 direcciones que reserva AWS</h3>
+    <p>En cada subred, AWS se queda con 5 direcciones. En <code>10.0.0.0/24</code>:</p>
+    <table>
+        <tr><th>Dirección</th><th>Para qué</th></tr>
+        <tr><td><code>10.0.0.0</code></td><td>Dirección de red</td></tr>
+        <tr><td><code>10.0.0.1</code></td><td>Router de la VPC</td></tr>
+        <tr><td><code>10.0.0.2</code></td><td>Servidor DNS de AWS</td></tr>
+        <tr><td><code>10.0.0.3</code></td><td>Reservada para uso futuro</td></tr>
+        <tr><td><code>10.0.0.255</code></td><td>Última dirección (difusión; AWS no la permite usar)</td></tr>
+    </table>
+    <p>Las VPC usan rangos <strong>privados</strong> (no se enrutan en Internet): <code>10.0.0.0/8</code>,
+    <code>172.16.0.0/12</code> y <code>192.168.0.0/16</code>.</p>
+
+    <h3>Calculadora</h3>
+    <div class="calc">
+        <label for="cidr">Escribí un bloque CIDR: </label>
+        <input id="cidr" value="10.0.1.0/24" spellcheck="false" autocomplete="off">
+        <div class="resultado" id="cidr-resultado" aria-live="polite"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="vpc">2. Amazon VPC y subredes</h2>
+    <p>Una <strong>VPC</strong> (<em>Virtual Private Cloud</em>) es tu red privada dentro de AWS, aislada de las de
+    los demás clientes. Al crearla elegís su rango CIDR.</p>
+    <table>
+        <tr><th></th><th>Alcance</th><th>Para recordar</th></tr>
+        <tr><td><strong>VPC</strong></td><td>Una <strong>región</strong> (abarca todas sus zonas de disponibilidad)</td><td>Para estar en dos regiones hacen falta dos VPC</td></tr>
+        <tr><td><strong>Subred</strong></td><td>Una sola <strong>zona de disponibilidad</strong> (AZ)</td><td>Para alta disponibilidad, subredes en al menos dos AZ</td></tr>
+    </table>
+    <p>Lo que hace "pública" o "privada" a una subred <strong>no es una casilla</strong>: es su <strong>tabla de rutas</strong>.</p>
+    <ul>
+        <li><strong>Subred pública:</strong> su tabla de rutas manda <code>0.0.0.0/0</code> (todo lo que no es local) a una
+            <strong>gateway de Internet</strong>. Las instancias, además, necesitan una IP pública.</li>
+        <li><strong>Subred privada:</strong> no tiene ruta a la gateway de Internet. Desde Internet no se puede llegar a sus
+            instancias.</li>
+    </ul>
+    <div class="caja">
+        <p><strong>La VPC por defecto.</strong> Cada región trae una VPC ya creada (<code>172.31.0.0/16</code>) con una
+        subred pública <code>/20</code> por cada AZ y una gateway de Internet. Por eso, si lanzás una instancia sin tocar
+        nada, queda con acceso a Internet. Para producción conviene armar una VPC propia.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="redes-vpc">3. Redes de VPC: gateways y tablas de rutas</h2>
+    <h3>Tablas de rutas</h3>
+    <p>Cada subred tiene asociada una tabla de rutas. Toda tabla trae la ruta <code>local</code>: el tráfico entre
+    subredes de la misma VPC siempre fluye, no se puede borrar.</p>
+    <p>Tabla de una subred <strong>pública</strong>:</p>
+<pre><code>Destino        Destino del salto (target)
+10.0.0.0/16    local
+0.0.0.0/0      igw-0a1b2c3d   ← gateway de Internet</code></pre>
+    <p>Tabla de una subred <strong>privada</strong> que necesita salir a Internet (por ejemplo, para bajar actualizaciones):</p>
+<pre><code>Destino        Destino del salto (target)
+10.0.0.0/16    local
+0.0.0.0/0      nat-0e9f8a7b   ← gateway NAT (que está en una subred pública)</code></pre>
+    <p>AWS elige siempre la ruta <strong>más específica</strong>: un pedido a <code>10.0.1.8</code> va por <code>local</code>,
+    aunque <code>0.0.0.0/0</code> también lo incluya.</p>
+
+    <h3>Gateway de Internet frente a gateway NAT</h3>
+    <table>
+        <tr><th></th><th>Gateway de Internet (IGW)</th><th>Gateway NAT</th></tr>
+        <tr><td>Deja</td><td>Entrar <strong>y</strong> salir</td><td><strong>Solo salir</strong> (y recibir las respuestas)</td></tr>
+        <tr><td>Para</td><td>Subredes públicas</td><td>Subredes privadas</td></tr>
+        <tr><td>Dónde va</td><td>Se conecta a la VPC (una por VPC)</td><td>En una <strong>subred pública</strong>, con una IP elástica</td></tr>
+        <tr><td>Costo</td><td>Sin costo propio</td><td>Se paga por hora y por GB procesado</td></tr>
+    </table>
+
+    <h3>Conectar la VPC con otras redes</h3>
+    <table>
+        <tr><th>Si necesitás…</th><th>Usás</th></tr>
+        <tr><td>Conectar dos VPC de forma privada</td><td><strong>Interconexión de VPC</strong> (<em>peering</em>). No es transitiva: si A↔B y B↔C, A no llega a C. Los rangos no pueden superponerse.</td></tr>
+        <tr><td>Conectar muchas VPC y redes propias desde un punto central</td><td><strong>AWS Transit Gateway</strong></td></tr>
+        <tr><td>Un túnel cifrado por Internet hasta tu oficina, rápido de armar</td><td><strong>AWS Site-to-Site VPN</strong></td></tr>
+        <tr><td>Un enlace físico dedicado, sin pasar por Internet, estable</td><td><strong>AWS Direct Connect</strong></td></tr>
+        <tr><td>Llegar a S3 o DynamoDB desde una subred privada sin salir a Internet</td><td><strong>Punto de enlace de VPC</strong> (<em>endpoint</em>)</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="seguridad">4. Seguridad de la VPC: grupos de seguridad y ACL de red</h2>
+    <table>
+        <tr><th></th><th>Grupo de seguridad</th><th>ACL de red</th></tr>
+        <tr><td>Protege</td><td>La <strong>instancia</strong> (su interfaz de red)</td><td>La <strong>subred</strong> entera</td></tr>
+        <tr><td>Reglas</td><td>Solo <strong>permitir</strong></td><td><strong>Permitir y denegar</strong></td></tr>
+        <tr><td>Estado</td><td><strong>Con estado:</strong> la respuesta vuelve sola</td><td><strong>Sin estado:</strong> hay que permitir la ida y la vuelta</td></tr>
+        <tr><td>Evaluación</td><td>Mira todas las reglas</td><td>Por número, de menor a mayor; la primera que coincide decide</td></tr>
+        <tr><td>Si no tocás nada</td><td>Un grupo nuevo: no entra nada, sale todo</td><td>La ACL por defecto: entra y sale todo</td></tr>
+    </table>
+
+    <h3>El viaje de un pedido HTTP</h3>
+    <p>Alguien abre tu sitio en una instancia de una subred pública. El pedido pasa por dos controles al entrar y por
+    dos al salir:</p>
+    <figure>
+        <svg viewBox="0 0 740 230" role="img" aria-label="Recorrido de un pedido: Internet, gateway de Internet, ACL de red de entrada, grupo de seguridad de entrada, instancia; la respuesta pasa por el grupo de seguridad automáticamente y por la ACL de red de salida, que debe permitir los puertos efímeros">
+            <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8c4d0"/></marker></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#e8edf2" text-anchor="middle">
+                <rect x="160" y="10" width="570" height="210" rx="10" fill="none" stroke="#ff9900" stroke-dasharray="5 4"/>
+                <text x="700" y="30" fill="#ff9900" font-size="12" text-anchor="end">VPC</text>
+                <rect x="290" y="40" width="430" height="170" rx="10" fill="none" stroke="#7dd3fc" stroke-dasharray="3 3"/>
+                <text x="700" y="58" fill="#7dd3fc" font-size="12" text-anchor="end">subred pública</text>
+                <rect x="10" y="85" width="100" height="50" rx="8" fill="#232f3e" stroke="#b8c4d0"/><text x="60" y="115">Internet</text>
+                <rect x="170" y="85" width="100" height="50" rx="8" fill="#232f3e" stroke="#ff9900"/><text x="220" y="115">IGW</text>
+                <rect x="320" y="85" width="110" height="50" rx="8" fill="#232f3e" stroke="#fca5a5"/><text x="375" y="107">ACL de red</text><text x="375" y="124" font-size="11" fill="#b8c4d0">sin estado</text>
+                <rect x="460" y="85" width="120" height="50" rx="8" fill="#232f3e" stroke="#86efac"/><text x="520" y="107">Grupo de seg.</text><text x="520" y="124" font-size="11" fill="#b8c4d0">con estado</text>
+                <rect x="610" y="85" width="100" height="50" rx="8" fill="#232f3e" stroke="#e8edf2"/><text x="660" y="107">Instancia</text><text x="660" y="124" font-size="11" fill="#b8c4d0">servidor web</text>
+                <line x1="110" y1="100" x2="166" y2="100" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="270" y1="100" x2="316" y2="100" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="430" y1="100" x2="456" y2="100" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="580" y1="100" x2="606" y2="100" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <text x="375" y="70" font-size="11" fill="#b8c4d0">entrada: ¿permite TCP 80?</text>
+                <text x="520" y="70" font-size="11" fill="#b8c4d0">entrada: ¿permite TCP 80?</text>
+                <line x1="606" y1="122" x2="584" y2="122" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="456" y1="122" x2="434" y2="122" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="316" y1="122" x2="274" y2="122" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="166" y1="122" x2="114" y2="122" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <text x="520" y="160" font-size="11" fill="#86efac">salida: pasa sola</text><text x="520" y="175" font-size="11" fill="#86efac">(recuerda el pedido)</text>
+                <text x="375" y="160" font-size="11" fill="#fca5a5">salida: ¿permite los</text><text x="375" y="175" font-size="11" fill="#fca5a5">puertos 1024–65535?</text>
+            </g>
+        </svg>
+        <figcaption>Ida arriba, vuelta abajo. El grupo de seguridad deja salir la respuesta solo; la ACL de red la vuelve a revisar.</figcaption>
+    </figure>
+    <p>La respuesta del servidor no sale por el puerto 80 hacia el puerto 80 del cliente: va a un <strong>puerto efímero</strong>
+    del navegador (un número alto, entre 1024 y 65535). Una ACL de red personalizada tiene que permitir esa salida; si no, el
+    sitio "no carga" aunque el grupo de seguridad esté bien.</p>
+
+    <h3>Grupos de seguridad que se referencian entre sí</h3>
+    <p>Una regla de un grupo de seguridad puede tener como origen <strong>otro grupo de seguridad</strong>, no solo una IP.
+    El patrón clásico de dos capas:</p>
+<pre><code>Grupo "web"   entrada: TCP 80, 443   desde 0.0.0.0/0      (todo Internet)
+Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores web)</code></pre>
+    <p>Así la base de datos acepta conexiones solo de los servidores web, aunque cambien sus IP.</p>
+    <div class="caja examen">
+        <p>"<strong>Con estado</strong>" → grupo de seguridad. "<strong>Bloquear una IP puntual</strong>" o
+        "<strong>regla de denegación</strong>" → ACL de red, porque los grupos de seguridad no tienen reglas de denegar.
+        "<strong>Nivel de subred</strong>" → ACL de red.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="lab">5. Laboratorio 2: la VPC que vas a armar</h2>
+    <p>En el laboratorio armás una VPC con subredes en dos zonas de disponibilidad y lanzás un servidor web. Con valores
+    como estos (verificá los de tu guía):</p>
+    <figure>
+        <svg viewBox="0 0 740 380" role="img" aria-label="VPC 10.0.0.0/16 con dos zonas de disponibilidad. Cada una tiene una subred pública y una privada. Gateway de Internet en la VPC, gateway NAT en la subred pública 1, servidor web en la subred pública 2">
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#e8edf2" text-anchor="middle">
+                <rect x="20" y="40" width="700" height="320" rx="12" fill="rgba(255,153,0,0.04)" stroke="#ff9900"/>
+                <text x="40" y="64" fill="#ff9900" text-anchor="start" font-weight="700">VPC 10.0.0.0/16</text>
+                <rect x="290" y="10" width="160" height="44" rx="8" fill="#232f3e" stroke="#ff9900"/><text x="370" y="37">Gateway de Internet</text>
+                <rect x="40" y="80" width="320" height="265" rx="10" fill="none" stroke="#b8c4d0" stroke-dasharray="4 4"/>
+                <text x="200" y="98" fill="#b8c4d0" font-size="12">Zona de disponibilidad A</text>
+                <rect x="380" y="80" width="320" height="265" rx="10" fill="none" stroke="#b8c4d0" stroke-dasharray="4 4"/>
+                <text x="540" y="98" fill="#b8c4d0" font-size="12">Zona de disponibilidad B</text>
+                <rect x="55" y="110" width="290" height="105" rx="8" fill="rgba(134,239,172,0.08)" stroke="#86efac"/>
+                <text x="200" y="132" fill="#86efac" font-weight="700">Subred pública 1</text><text x="200" y="150" font-size="12">10.0.0.0/24</text>
+                <rect x="140" y="162" width="120" height="40" rx="6" fill="#232f3e" stroke="#e8edf2"/><text x="200" y="187">Gateway NAT</text>
+                <rect x="395" y="110" width="290" height="105" rx="8" fill="rgba(134,239,172,0.08)" stroke="#86efac"/>
+                <text x="540" y="132" fill="#86efac" font-weight="700">Subred pública 2</text><text x="540" y="150" font-size="12">10.0.2.0/24</text>
+                <rect x="460" y="162" width="160" height="40" rx="6" fill="#232f3e" stroke="#e8edf2"/><text x="540" y="180">Servidor web (EC2)</text><text x="540" y="195" font-size="11" fill="#b8c4d0">grupo de seguridad: HTTP</text>
+                <rect x="55" y="228" width="290" height="105" rx="8" fill="rgba(125,211,252,0.08)" stroke="#7dd3fc"/>
+                <text x="200" y="250" fill="#7dd3fc" font-weight="700">Subred privada 1</text><text x="200" y="268" font-size="12">10.0.1.0/24</text>
+                <text x="200" y="300" font-size="11" fill="#b8c4d0">0.0.0.0/0 → gateway NAT</text>
+                <rect x="395" y="228" width="290" height="105" rx="8" fill="rgba(125,211,252,0.08)" stroke="#7dd3fc"/>
+                <text x="540" y="250" fill="#7dd3fc" font-weight="700">Subred privada 2</text><text x="540" y="268" font-size="12">10.0.3.0/24</text>
+                <text x="540" y="300" font-size="11" fill="#b8c4d0">0.0.0.0/0 → gateway NAT</text>
+            </g>
+        </svg>
+        <figcaption>Las públicas (verde) salen por la gateway de Internet; las privadas (celeste), por la gateway NAT.</figcaption>
+    </figure>
+    <div class="caja lab">
+        <ul>
+            <li>El asistente de creación de VPC arma de una vez la VPC, dos subredes, la gateway de Internet, la gateway NAT y
+                las tablas de rutas. Después abrí cada tabla de rutas y comparala con las de la <a href="#redes-vpc">sección 3</a>.</li>
+            <li>Al sumar las subredes de la segunda zona, fijate de <strong>asociarlas a la tabla de rutas que corresponde</strong>:
+                la pública 2 con la tabla pública y la privada 2 con la privada. Es el paso que más se olvida.</li>
+            <li>El servidor web tiene que ir en una <strong>subred pública</strong> y con <strong>IP pública</strong>. Si al
+                final el navegador no carga la página, revisá en este orden: IP pública asignada, regla HTTP (puerto 80) en el
+                grupo de seguridad, ruta <code>0.0.0.0/0</code> a la gateway de Internet en la tabla de esa subred.</li>
+            <li>Abrí la página con <code>http://</code>, no con <code>https://</code>: el servidor del lab no tiene certificado.</li>
+        </ul>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="route53">6. Route 53</h2>
+    <p>Es el <strong>DNS</strong> de AWS: traduce nombres (<code>www.ejemplo.com</code>) a direcciones IP. Es un servicio
+    global. (El nombre sale del puerto 53, el del DNS.) Además registra dominios y hace <strong>comprobaciones de
+    estado</strong> (<em>health checks</em>) de los servidores.</p>
+    <table>
+        <tr><th>Si la pregunta pide…</th><th>Política de enrutamiento</th></tr>
+        <tr><td>Un solo recurso, sin vueltas</td><td>Simple</td></tr>
+        <tr><td>Mandar el 10 % del tráfico a una versión nueva</td><td>Ponderada</td></tr>
+        <tr><td>Mandar a cada usuario a la región que le responde más rápido</td><td>Latencia</td></tr>
+        <tr><td>Mostrar contenido distinto según el país del usuario</td><td>Geolocalización</td></tr>
+        <tr><td>Pasar a un sitio de respaldo si el principal se cae</td><td>Conmutación por error (<em>failover</em>)</td></tr>
+        <tr><td>Devolver varias IP, solo las sanas</td><td>Respuesta de varios valores</td></tr>
+    </table>
+    <div class="caja trampa">
+        <p>"Latencia" y "geolocalización" se confunden. <strong>Latencia</strong> busca <em>velocidad</em> (lo más rápido
+        para ese usuario). <strong>Geolocalización</strong> busca <em>ubicación</em>, por ejemplo por leyes o por idioma:
+        a los usuarios de Alemania, el servidor de Europa, aunque haya otro más rápido.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="cloudfront">7. CloudFront</h2>
+    <p>Es la <strong>red de entrega de contenido</strong> (CDN) de AWS. Guarda copias del contenido en las
+    <strong>ubicaciones perimetrales</strong> (<em>edge locations</em>), que son muchas más que las regiones y están cerca de
+    los usuarios.</p>
+    <ol>
+        <li>Un usuario de Rosario pide una imagen de tu sitio.</li>
+        <li>Si la ubicación perimetral más cercana ya la tiene en caché, la entrega al instante.</li>
+        <li>Si no la tiene, la busca en el <strong>origen</strong> (un bucket de S3, un balanceador, un servidor), se la da
+            al usuario y se queda una copia para los próximos.</li>
+    </ol>
+    <p>Cuánto tiempo se guarda la copia lo define el <strong>TTL</strong>. Se paga por los datos transferidos y por los
+    pedidos. Se integra con <strong>Shield</strong> (DDoS) y <strong>WAF</strong>.</p>
+    <div class="caja examen">
+        <p>"Bajar la latencia para usuarios de todo el mundo", "contenido estático en caché", "ubicaciones perimetrales" →
+        <strong>CloudFront</strong>. "Resolver nombres de dominio" → <strong>Route 53</strong>.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">8. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">1. ¿Cuántas direcciones podés usar para instancias en una subred <code>10.0.5.0/24</code>?</p>
+        <div class="opciones"><button>256</button><button>251</button><button>254</button></div>
+        <p class="explicacion">Un /24 tiene 256 direcciones y AWS reserva 5 en cada subred: quedan 251.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">2. ¿Qué hace que una subred sea pública?</p>
+        <div class="opciones"><button>Elegir "pública" al crearla</button><button>Tener una ACL de red que permita todo</button><button>Que su tabla de rutas mande 0.0.0.0/0 a una gateway de Internet</button></div>
+        <p class="explicacion">Lo que define si una subred es pública es la ruta hacia la gateway de Internet, no una opción.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">3. Las instancias de una subred privada tienen que descargar actualizaciones sin quedar expuestas desde Internet. ¿Qué usás?</p>
+        <div class="opciones"><button>Una gateway NAT en una subred pública</button><button>Una gateway de Internet en la subred privada</button><button>Una interconexión de VPC</button></div>
+        <p class="explicacion">La gateway NAT deja salir y recibir respuestas, pero no deja iniciar conexiones desde afuera. Va en una subred pública.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">4. Tenés que bloquear una IP que está atacando tu subred. ¿Dónde lo hacés?</p>
+        <div class="opciones"><button>En el grupo de seguridad, con una regla de denegar</button><button>En la ACL de red, con una regla de denegar</button><button>En la tabla de rutas</button></div>
+        <p class="explicacion">Los grupos de seguridad solo tienen reglas de permitir. Para denegar algo puntual se usa la ACL de red.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">5. Permitiste el puerto 80 de entrada en un grupo de seguridad. ¿Hace falta una regla de salida para la respuesta?</p>
+        <div class="opciones"><button>No: el grupo de seguridad tiene estado</button><button>Sí, para los puertos efímeros</button><button>Sí, para el puerto 80</button></div>
+        <p class="explicacion">El grupo de seguridad recuerda el pedido y deja salir la respuesta. En una ACL de red personalizada, en cambio, sí haría falta.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">6. La empresa necesita una conexión privada y dedicada entre su centro de datos y AWS, que no pase por Internet. ¿Qué usa?</p>
+        <div class="opciones"><button>Site-to-Site VPN</button><button>Interconexión de VPC</button><button>AWS Direct Connect</button></div>
+        <p class="explicacion">La VPN va cifrada pero por Internet. Direct Connect es un enlace físico dedicado.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">7. La VPC A está conectada con B, y B con C, con interconexiones de VPC. ¿A puede llegar a C?</p>
+        <div class="opciones"><button>Sí, a través de B</button><button>No: la interconexión no es transitiva</button><button>Solo si están en la misma región</button></div>
+        <p class="explicacion">Hace falta una interconexión directa A↔C, o centralizar todo con un Transit Gateway.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">8. Querés probar una versión nueva del sitio con el 5 % de los usuarios. ¿Qué política de Route 53 usás?</p>
+        <div class="opciones"><button>Ponderada</button><button>Latencia</button><button>Geolocalización</button></div>
+        <p class="explicacion">La ponderada reparte el tráfico por porcentajes entre varios recursos.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">9. Usuarios de Asia se quejan de que las imágenes del sitio, alojadas en S3 en São Paulo, tardan mucho. ¿Qué agregás?</p>
+        <div class="opciones"><button>Una segunda VPC en Asia</button><button>Una gateway NAT</button><button>Una distribución de CloudFront</button></div>
+        <p class="explicacion">CloudFront guarda copias de las imágenes en ubicaciones perimetrales cercanas a esos usuarios.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">10. ¿Cuál es el alcance de una subred?</p>
+        <div class="opciones"><button>Toda la región</button><button>Una zona de disponibilidad</button><button>Global</button></div>
+        <p class="explicacion">La VPC abarca la región; cada subred vive en una sola zona de disponibilidad.</p>
+    </div>
+
+    <p>Volvé al <a href="../iam/">módulo 4: IAM y seguridad</a> o al <a href="../">índice de apuntes</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+<script>
+// Calculadora de CIDR (IPv4). Muestra red, rango, cantidad y las 5 reservadas por AWS.
+(() => {
+    const entrada = document.getElementById('cidr');
+    const salida = document.getElementById('cidr-resultado');
+    const aTexto = n => [24, 16, 8, 0].map(d => (n >>> d) & 255).join('.');
+    const calcular = () => {
+        const m = entrada.value.trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\/(\d{1,2})$/);
+        if (!m) { salida.textContent = 'Formato: a.b.c.d/n (por ejemplo, 10.0.1.0/24)'; return; }
+        const oct = m.slice(1, 5).map(Number), pref = Number(m[5]);
+        if (oct.some(o => o > 255) || pref > 32) { salida.textContent = 'Cada número va de 0 a 255 y el prefijo, de 0 a 32.'; return; }
+        const ip = ((oct[0] << 24) | (oct[1] << 16) | (oct[2] << 8) | oct[3]) >>> 0;
+        const mascara = pref === 0 ? 0 : (0xFFFFFFFF << (32 - pref)) >>> 0;
+        const red = (ip & mascara) >>> 0;
+        const total = 2 ** (32 - pref);
+        const ultima = (red + total - 1) >>> 0;
+        let t = `Red:          ${aTexto(red)}/${pref}${red !== ip ? '   (corregida: la red empieza ahí)' : ''}\n`;
+        t += `Máscara:      ${aTexto(mascara)}\n`;
+        t += `Rango:        ${aTexto(red)} – ${aTexto(ultima)}\n`;
+        t += `Direcciones:  ${total.toLocaleString('es-AR')}\n`;
+        if (pref < 16 || pref > 28) {
+            t += `\nEn AWS, una VPC o subred tiene que ir de /16 a /28: este bloque no se puede usar.`;
+        } else {
+            t += `Usables AWS:  ${(total - 5).toLocaleString('es-AR')} (se reservan 5)\n`;
+            t += `Reservadas:   ${aTexto(red)} red · ${aTexto(red + 1)} router · ${aTexto(red + 2)} DNS · ${aTexto(red + 3)} futuro · ${aTexto(ultima)} última`;
+        }
+        const priv = (oct[0] === 10) || (oct[0] === 172 && oct[1] >= 16 && oct[1] <= 31) || (oct[0] === 192 && oct[1] === 168);
+        if (!priv) t += `\n\nOjo: no está dentro de los rangos privados (10/8, 172.16/12, 192.168/16).`;
+        salida.textContent = t;
+    };
+    entrada.addEventListener('input', calcular);
+    calcular();
+})();
+</script>
+</body>
+</html>

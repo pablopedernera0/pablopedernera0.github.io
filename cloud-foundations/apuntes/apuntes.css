@@ -1,0 +1,89 @@
+/* Apuntes de refuerzo de Cloud Foundations. Misma paleta que cloud-foundations/index.html. */
+:root {
+    --bg1: #131a22; --bg2: #232f3e; --panel: rgba(255,255,255,0.05); --line: rgba(255,255,255,0.12);
+    --ink: #e8edf2; --muted: #b8c4d0; --naranja: #ff9900; --celeste: #7dd3fc; --ok: #86efac; --err: #fca5a5;
+    --mono: 'Cascadia Code', 'Consolas', 'DejaVu Sans Mono', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { background: var(--bg1); scroll-behavior: smooth; }
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background: linear-gradient(135deg, var(--bg1), var(--bg2)) fixed;
+    color: var(--ink); line-height: 1.65; font-size: 1.02rem;
+}
+main { max-width: 880px; margin: 0 auto; padding: 2.5rem 16px 4rem; }
+a { color: var(--celeste); }
+.migas { font-size: 0.85rem; color: var(--muted); margin-bottom: 1.2rem; }
+.eyebrow {
+    display: inline-block; background: rgba(255,153,0,0.15); border: 1px solid var(--naranja);
+    color: var(--naranja); padding: 0.3rem 1rem; border-radius: 20px; font-size: 0.8rem;
+    letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 1rem;
+}
+h1 { font-size: 2.1rem; line-height: 1.2; color: var(--naranja); margin-bottom: 0.8rem; }
+h2 {
+    font-size: 1.45rem; color: var(--naranja); margin: 2.6rem 0 0.8rem;
+    padding-top: 0.6rem; border-top: 1px solid var(--line);
+}
+h3 { font-size: 1.12rem; color: var(--celeste); margin: 1.6rem 0 0.5rem; }
+p, ul, ol, table, pre, .caja, details { margin-bottom: 1rem; }
+ul, ol { padding-left: 1.4rem; }
+li { margin-bottom: 0.3rem; }
+strong { color: #fff; }
+.bajada { color: var(--muted); font-size: 1.08rem; }
+code { font-family: var(--mono); font-size: 0.9em; background: rgba(255,255,255,0.08); padding: 0.05em 0.35em; border-radius: 4px; }
+pre {
+    font-family: var(--mono); font-size: 0.86rem; background: #0d1218; border: 1px solid var(--line);
+    border-radius: 8px; padding: 0.9rem 1rem; overflow-x: auto; line-height: 1.5;
+}
+pre code { background: none; padding: 0; }
+table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: block; overflow-x: auto; }
+@media (min-width: 700px) { table { display: table; } }
+th, td { border: 1px solid var(--line); padding: 0.5rem 0.65rem; text-align: left; vertical-align: top; }
+th { background: rgba(255,153,0,0.12); color: var(--naranja); font-weight: 600; }
+.caja { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--celeste); border-radius: 8px; padding: 0.9rem 1.1rem; }
+.caja > :last-child { margin-bottom: 0; }
+.caja.examen { border-left-color: var(--naranja); }
+.caja.examen::before { content: "Para el examen"; display: block; font-weight: 700; color: var(--naranja); margin-bottom: 0.3rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.caja.trampa { border-left-color: var(--err); }
+.caja.trampa::before { content: "Trampa frecuente"; display: block; font-weight: 700; color: var(--err); margin-bottom: 0.3rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.caja.lab { border-left-color: var(--ok); }
+.caja.lab::before { content: "En el laboratorio"; display: block; font-weight: 700; color: var(--ok); margin-bottom: 0.3rem; font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.04em; }
+.indice { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.1rem 0.6rem; }
+.indice ol { margin-bottom: 0.3rem; }
+.aviso { font-size: 0.9rem; color: var(--muted); border: 1px dashed var(--line); border-radius: 8px; padding: 0.7rem 1rem; }
+figure { margin: 1.2rem 0; text-align: center; }
+figure svg { max-width: 100%; height: auto; }
+figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.4rem; }
+
+/* Preguntas con respuesta plegada */
+details { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.6rem 1rem; }
+details summary { cursor: pointer; font-weight: 600; }
+details[open] summary { margin-bottom: 0.5rem; color: var(--celeste); }
+details > :last-child { margin-bottom: 0.2rem; }
+
+/* Ejercicios de opción múltiple (apuntes.js) */
+.ejercicio { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 0.9rem 1.1rem; margin-bottom: 1rem; }
+.ejercicio .consigna { font-weight: 600; margin-bottom: 0.6rem; }
+.ejercicio .opciones { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ejercicio button {
+    font: inherit; font-size: 0.92rem; color: var(--ink); background: rgba(255,255,255,0.07);
+    border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.8rem; cursor: pointer;
+}
+.ejercicio button:hover { border-color: var(--celeste); }
+.ejercicio button.bien { border-color: var(--ok); background: rgba(134,239,172,0.15); }
+.ejercicio button.mal { border-color: var(--err); background: rgba(252,165,165,0.12); }
+.ejercicio .explicacion { display: none; margin-top: 0.7rem; font-size: 0.95rem; color: var(--muted); }
+.ejercicio.respondido .explicacion { display: block; }
+.puntaje { font-weight: 600; color: var(--naranja); }
+
+/* Calculadora y tarjetas */
+.calc { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; }
+.calc input { font: inherit; font-family: var(--mono); background: #0d1218; color: var(--ink); border: 1px solid var(--line); border-radius: 6px; padding: 0.4rem 0.6rem; width: 13rem; max-width: 100%; }
+.calc .resultado { margin-top: 0.8rem; font-family: var(--mono); font-size: 0.9rem; white-space: pre-wrap; }
+.tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.tarjeta { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 1.1rem; text-decoration: none; color: var(--ink); }
+.tarjeta:hover { border-color: var(--naranja); }
+.tarjeta strong { color: var(--naranja); display: block; font-size: 1.1rem; margin-bottom: 0.3rem; }
+.tarjeta span { color: var(--muted); font-size: 0.93rem; }
+.tarjeta.pronto { opacity: 0.5; pointer-events: none; }
+footer { margin-top: 3rem; font-size: 0.85rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 1rem; }

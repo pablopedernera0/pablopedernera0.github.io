@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 4 · Seguridad e IAM · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 4 de AWS Academy Cloud Foundations: responsabilidad compartida, IAM, políticas, usuario raíz, Organizations, protección de datos y conformidad. Con ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 4</p>
+    <span class="eyebrow">Módulo 4 · Seguridad en la nube</span>
+    <h1>IAM y seguridad: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 4 con ejemplos, esquemas y ejercicios. Sigue el orden de las
+    secciones del curso. Leelo después de ver el módulo y antes de la evaluación.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los nombres de usuarios y grupos del laboratorio pueden cambiar: seguí siempre la
+    guía del lab.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#responsabilidad">Modelo de responsabilidad compartida</a></li>
+            <li><a href="#iam">AWS IAM: las piezas</a></li>
+            <li><a href="#politicas">Políticas: cómo se leen y cómo se evalúan</a></li>
+            <li><a href="#cuenta-nueva">Proteger una cuenta nueva</a></li>
+            <li><a href="#organizations">Proteger varias cuentas: Organizations y SCP</a></li>
+            <li><a href="#datos">Proteger los datos</a></li>
+            <li><a href="#conformidad">Conformidad y auditoría</a></li>
+            <li><a href="#lab">Laboratorio 1: qué mirar</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="responsabilidad">1. Modelo de responsabilidad compartida</h2>
+    <p>La seguridad en AWS se reparte. Una regla corta para recordarlo:</p>
+    <ul>
+        <li><strong>AWS se ocupa de la seguridad <em>de</em> la nube:</strong> edificios, hardware, red física y la
+            capa de virtualización. Nada de eso lo podés tocar.</li>
+        <li><strong>Vos te ocupás de la seguridad <em>en</em> la nube:</strong> lo que ponés y configurás arriba, es
+            decir, datos, permisos, sistema operativo (si lo administrás vos) y reglas de red.</li>
+    </ul>
+    <p>La línea que separa las dos partes <strong>se corre según el servicio</strong>. Cuanto más administrado es el
+    servicio, menos cosas te tocan a vos:</p>
+    <table>
+        <tr><th>Tarea</th><th>EC2 (servidor virtual)</th><th>RDS (base de datos administrada)</th><th>S3 / Lambda</th></tr>
+        <tr><td>Seguridad física y hardware</td><td>AWS</td><td>AWS</td><td>AWS</td></tr>
+        <tr><td>Parches del sistema operativo</td><td><strong>Vos</strong></td><td>AWS</td><td>AWS</td></tr>
+        <tr><td>Parches del motor de base de datos</td><td><strong>Vos</strong> (si lo instalás)</td><td>AWS</td><td>—</td></tr>
+        <tr><td>Firewall (grupos de seguridad)</td><td><strong>Vos</strong></td><td><strong>Vos</strong></td><td>—</td></tr>
+        <tr><td>Quién accede (IAM, usuarios de la base)</td><td><strong>Vos</strong></td><td><strong>Vos</strong></td><td><strong>Vos</strong></td></tr>
+        <tr><td>Tus datos y su cifrado</td><td><strong>Vos</strong></td><td><strong>Vos</strong></td><td><strong>Vos</strong></td></tr>
+    </table>
+    <div class="caja examen">
+        <p>Fijate que <strong>los datos y los permisos siempre son tuyos</strong>, en cualquier servicio. Si la pregunta
+        habla de "quién decide quién accede" o "quién clasifica los datos", la respuesta es el cliente.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="iam">2. AWS IAM: las piezas</h2>
+    <p>IAM (<em>Identity and Access Management</em>) responde dos preguntas:</p>
+    <ul>
+        <li><strong>Autenticación:</strong> ¿quién sos? (contraseña, MFA, claves de acceso).</li>
+        <li><strong>Autorización:</strong> ¿qué podés hacer? (políticas).</li>
+    </ul>
+    <p>Dos datos que suelen aparecer: IAM es un servicio <strong>global</strong> (no elegís región) y
+    <strong>no tiene costo</strong>.</p>
+
+    <h3>Las cuatro piezas</h3>
+    <table>
+        <tr><th>Pieza</th><th>Qué es</th><th>Ejemplo</th></tr>
+        <tr><td><strong>Usuario</strong></td><td>Una identidad con credenciales <strong>permanentes</strong> (contraseña y/o claves de acceso).</td><td><code>ana</code>, o una aplicación vieja que usa claves</td></tr>
+        <tr><td><strong>Grupo</strong></td><td>Un conjunto de usuarios. Sirve para dar permisos a muchos de una vez. Un grupo <strong>no</strong> puede tener grupos adentro, y no inicia sesión.</td><td><code>Soporte-S3</code>, <code>Desarrolladores</code></td></tr>
+        <tr><td><strong>Política</strong></td><td>Un documento JSON que dice qué acciones se permiten o se niegan, y sobre qué recursos.</td><td>"puede leer el bucket <code>fotos</code>"</td></tr>
+        <tr><td><strong>Rol</strong></td><td>Un conjunto de permisos que alguien <strong>asume</strong> por un rato. Da credenciales <strong>temporales</strong>. No tiene contraseña.</td><td>una instancia EC2 que necesita escribir en S3</td></tr>
+    </table>
+
+    <h3>¿Usuario o rol?</h3>
+    <ul>
+        <li>Una <strong>persona</strong> que entra a la consola: usuario (o, en organizaciones grandes, IAM Identity Center).</li>
+        <li>Un <strong>servicio de AWS</strong> que necesita permisos (EC2, Lambda): <strong>rol</strong>.</li>
+        <li>Alguien de <strong>otra cuenta</strong> de AWS: <strong>rol</strong>.</li>
+        <li>Usuarios que entran con una cuenta de otra empresa (Google, Microsoft): <strong>rol</strong> con federación.</li>
+    </ul>
+    <div class="caja trampa">
+        <p>Guardar claves de acceso dentro de una instancia EC2 (en un archivo, en el código) para que lea S3. Funciona,
+        pero está mal: si alguien entra a la instancia, se lleva las claves. Lo correcto es asignarle un <strong>rol</strong>
+        a la instancia. Las credenciales temporales se renuevan solas.</p>
+    </div>
+
+    <h3>Dos formas de entrar</h3>
+    <table>
+        <tr><th></th><th>Consola de administración</th><th>Acceso programático</th></tr>
+        <tr><td>Para</td><td>Personas, desde el navegador</td><td>AWS CLI, SDK, scripts</td></tr>
+        <tr><td>Credencial</td><td>Usuario + contraseña (+ MFA)</td><td>ID de clave de acceso + clave secreta</td></tr>
+        <tr><td>Cuidado</td><td>Activar MFA</td><td>No subir las claves a GitHub; rotarlas; mejor usar roles</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="politicas">3. Políticas: cómo se leen y cómo se evalúan</h2>
+
+    <h3>Anatomía de una política</h3>
+    <p>Esta política deja <strong>listar y leer</strong> los objetos de un bucket llamado <code>apuntes-cursada</code>, y nada más:</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Allow",
+      "Action": ["s3:ListBucket", "s3:GetObject"],
+      "Resource": [
+        "arn:aws:s3:::apuntes-cursada",
+        "arn:aws:s3:::apuntes-cursada/*"
+      ]
+    }
+  ]
+}</code></pre>
+    <table>
+        <tr><th>Campo</th><th>Qué dice</th></tr>
+        <tr><td><code>Version</code></td><td>La versión del lenguaje de políticas. Siempre <code>2012-10-17</code> (no es la fecha de hoy).</td></tr>
+        <tr><td><code>Effect</code></td><td><code>Allow</code> (permitir) o <code>Deny</code> (denegar).</td></tr>
+        <tr><td><code>Action</code></td><td>Qué operaciones: <code>servicio:Operacion</code>. Acepta comodines: <code>s3:*</code>, <code>ec2:Describe*</code>.</td></tr>
+        <tr><td><code>Resource</code></td><td>Sobre qué recursos, identificados por su <strong>ARN</strong>. <code>*</code> = todos.</td></tr>
+        <tr><td><code>Condition</code> (opcional)</td><td>Cuándo aplica: desde qué IP, en qué región, si usó MFA…</td></tr>
+        <tr><td><code>Principal</code></td><td>A quién se aplica. Solo aparece en las políticas <strong>basadas en recursos</strong> (ver abajo).</td></tr>
+    </table>
+    <p>Un ejemplo con <code>Deny</code> y condición: <strong>prohibir apagar instancias si no se entró con MFA</strong>.</p>
+<pre><code>{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Effect": "Deny",
+      "Action": ["ec2:StopInstances", "ec2:TerminateInstances"],
+      "Resource": "*",
+      "Condition": { "BoolIfExists": { "aws:MultiFactorAuthPresent": "false" } }
+    }
+  ]
+}</code></pre>
+
+    <h3>Dónde se pegan las políticas</h3>
+    <table>
+        <tr><th>Tipo</th><th>Se asigna a</th><th>Ejemplo</th></tr>
+        <tr><td><strong>Basada en identidad</strong></td><td>Un usuario, grupo o rol</td><td>"el grupo Soporte puede leer S3"</td></tr>
+        <tr><td><strong>Basada en recursos</strong></td><td>El recurso mismo (lleva <code>Principal</code>)</td><td>la política de un bucket de S3: "la cuenta X puede leer este bucket"</td></tr>
+    </table>
+    <p>Y según quién la escribe y la mantiene:</p>
+    <ul>
+        <li><strong>Administrada por AWS:</strong> ya viene hecha, AWS la actualiza. Ej.: <code>AmazonS3ReadOnlyAccess</code>.</li>
+        <li><strong>Administrada por el cliente:</strong> la escribís vos y la reutilizás en varios usuarios o grupos.</li>
+        <li><strong>En línea</strong> (<em>inline</em>): pegada a una sola identidad; si borrás la identidad, se borra con ella.</li>
+    </ul>
+
+    <h3>Cómo decide AWS: tres pasos</h3>
+    <p>Cada pedido (por ejemplo, "Ana quiere borrar un objeto de S3") se evalúa así:</p>
+    <figure>
+        <svg viewBox="0 0 720 250" role="img" aria-label="Diagrama de evaluación de políticas: primero se busca un Deny explícito, después un Allow, y si no hay ninguno se deniega">
+            <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8c4d0"/></marker></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e8edf2" text-anchor="middle">
+                <rect x="10" y="20" width="160" height="56" rx="8" fill="#232f3e" stroke="#7dd3fc"/>
+                <text x="90" y="44">Llega un pedido</text><text x="90" y="63" font-size="12" fill="#b8c4d0">(todo arranca denegado)</text>
+                <rect x="230" y="20" width="200" height="56" rx="8" fill="#232f3e" stroke="#ff9900"/>
+                <text x="330" y="44">1. ¿Alguna política dice</text><text x="330" y="63"><tspan font-weight="700">Deny</tspan> para esto?</text>
+                <rect x="490" y="20" width="200" height="56" rx="8" fill="#232f3e" stroke="#ff9900"/>
+                <text x="590" y="44">2. ¿Alguna política dice</text><text x="590" y="63"><tspan font-weight="700">Allow</tspan> para esto?</text>
+                <line x1="170" y1="48" x2="226" y2="48" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <line x1="430" y1="48" x2="486" y2="48" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="458" y="40" font-size="12" fill="#b8c4d0">no</text>
+                <line x1="330" y1="76" x2="330" y2="150" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="345" y="118" font-size="12" fill="#b8c4d0" text-anchor="start">sí</text>
+                <rect x="230" y="154" width="200" height="60" rx="8" fill="rgba(252,165,165,0.12)" stroke="#fca5a5"/>
+                <text x="330" y="180" font-weight="700" fill="#fca5a5">DENEGADO</text><text x="330" y="199" font-size="12" fill="#b8c4d0">denegación explícita: gana siempre</text>
+                <line x1="560" y1="76" x2="560" y2="150" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="548" y="118" font-size="12" fill="#b8c4d0" text-anchor="end">sí</text>
+                <rect x="470" y="154" width="120" height="60" rx="8" fill="rgba(134,239,172,0.12)" stroke="#86efac"/>
+                <text x="530" y="189" font-weight="700" fill="#86efac">PERMITIDO</text>
+                <line x1="650" y1="76" x2="650" y2="150" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="662" y="118" font-size="12" fill="#b8c4d0" text-anchor="start">no</text>
+                <rect x="600" y="154" width="110" height="60" rx="8" fill="rgba(252,165,165,0.12)" stroke="#fca5a5"/>
+                <text x="655" y="180" font-weight="700" fill="#fca5a5">DENEGADO</text><text x="655" y="199" font-size="12" fill="#b8c4d0">implícito</text>
+            </g>
+        </svg>
+        <figcaption>Primero se buscan denegaciones; recién después, permisos. Si nadie permite nada, queda denegado.</figcaption>
+    </figure>
+    <ol>
+        <li><strong>Denegación implícita por defecto:</strong> un usuario nuevo, sin políticas, no puede hacer nada.</li>
+        <li><strong>Un <code>Allow</code> explícito</strong> abre el permiso.</li>
+        <li><strong>Un <code>Deny</code> explícito</strong> lo cierra, <strong>aunque otra política diga Allow</strong>.</li>
+    </ol>
+    <p>Los permisos de un usuario son <strong>la suma</strong> de lo que tiene él más lo de todos sus grupos. Si un grupo le
+    permite algo y otro grupo se lo niega explícitamente, <strong>gana la negación</strong>.</p>
+
+    <div class="caja examen">
+        <p><strong>Principio de privilegio mínimo</strong> (<em>least privilege</em>): dar solo los permisos necesarios
+        para la tarea, y nada más. Si una pregunta pregunta "¿cuál es la práctica recomendada al asignar permisos?", casi
+        siempre es esta.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="cuenta-nueva">4. Proteger una cuenta nueva</h2>
+    <p>Cuando se crea una cuenta de AWS, existe un solo usuario: el <strong>usuario raíz</strong> (el correo con el que se
+    creó la cuenta). Tiene acceso total y no se le pueden quitar permisos. Por eso:</p>
+    <ol>
+        <li><strong>Activar MFA en el usuario raíz.</strong> Puede ser una app en el celular (código que cambia cada 30 s),
+            una llave de seguridad física (FIDO) o un token físico.</li>
+        <li><strong>No usarlo para el trabajo diario.</strong> Crear identidades IAM (usuarios, o IAM Identity Center) para
+            trabajar, y guardar el raíz.</li>
+        <li><strong>Borrar las claves de acceso del raíz</strong>, si las tiene. El raíz no debería usarse desde la CLI.</li>
+        <li><strong>Crear grupos y dar permisos por grupo</strong>, con privilegio mínimo.</li>
+        <li><strong>Activar CloudTrail</strong> para que quede registro de quién hizo qué.</li>
+        <li><strong>Configurar alertas de facturación</strong> (por ejemplo, con AWS Budgets).</li>
+    </ol>
+    <h3>Lo que solo puede hacer el usuario raíz</h3>
+    <p>No hace falta saberlas todas; con reconocer algunas alcanza:</p>
+    <ul>
+        <li>Cambiar el correo, el nombre o la contraseña del raíz.</li>
+        <li>Cambiar el plan de AWS Support.</li>
+        <li>Cerrar la cuenta.</li>
+        <li>Restaurar permisos si un administrador IAM se quitó los suyos por error.</li>
+    </ul>
+    <h3>Herramientas para revisar</h3>
+    <ul>
+        <li><strong>Informe de credenciales:</strong> una planilla con todos los usuarios, si tienen MFA y cuándo usaron
+            su contraseña o sus claves por última vez.</li>
+        <li><strong>IAM Access Analyzer:</strong> avisa qué recursos (buckets, roles…) quedaron accesibles desde afuera de
+            la cuenta.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="organizations">5. Proteger varias cuentas: Organizations y SCP</h2>
+    <p><strong>AWS Organizations</strong> agrupa varias cuentas de AWS bajo una <strong>cuenta de administración</strong>.
+    Las cuentas se ordenan en <strong>unidades organizativas</strong> (OU), por ejemplo "Producción" y "Pruebas".
+    Además unifica la facturación: una sola factura para todas.</p>
+    <p>Las <strong>políticas de control de servicios</strong> (SCP) se aplican a una OU o a una cuenta y marcan
+    <strong>el máximo</strong> de lo que se puede hacer ahí.</p>
+    <figure>
+        <svg viewBox="0 0 560 240" role="img" aria-label="Dos círculos superpuestos: lo que permite la SCP y lo que permite IAM. Solo se puede hacer lo que está en la intersección">
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="14" text-anchor="middle">
+                <circle cx="200" cy="120" r="115" fill="rgba(255,153,0,0.15)" stroke="#ff9900"/>
+                <circle cx="360" cy="120" r="115" fill="rgba(125,211,252,0.15)" stroke="#7dd3fc"/>
+                <text x="145" y="112" fill="#ff9900" font-weight="700">SCP</text><text x="145" y="131" fill="#b8c4d0" font-size="12">lo que la</text><text x="145" y="146" fill="#b8c4d0" font-size="12">organización deja</text>
+                <text x="415" y="112" fill="#7dd3fc" font-weight="700">IAM</text><text x="415" y="131" fill="#b8c4d0" font-size="12">lo que la política</text><text x="415" y="146" fill="#b8c4d0" font-size="12">del usuario permite</text>
+                <text x="280" y="116" fill="#86efac" font-weight="700" font-size="13">Permitido</text><text x="280" y="133" fill="#b8c4d0" font-size="11">(las dos)</text>
+            </g>
+        </svg>
+        <figcaption>Una acción se puede hacer solo si la permiten la SCP <strong>y</strong> la política IAM.</figcaption>
+    </figure>
+    <div class="caja trampa">
+        <p>Una SCP <strong>no da permisos</strong>: solo los limita. Si la SCP permite S3 pero el usuario no tiene ninguna
+        política IAM, ese usuario sigue sin poder usar S3. Y al revés: aunque el usuario sea administrador en IAM, si la SCP
+        de su cuenta prohíbe borrar CloudTrail, no lo puede borrar.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="datos">6. Proteger los datos</h2>
+    <table>
+        <tr><th></th><th>Cifrado en reposo</th><th>Cifrado en tránsito</th></tr>
+        <tr><td>Qué protege</td><td>Datos guardados: discos EBS, buckets S3, bases RDS</td><td>Datos que viajan por la red</td></tr>
+        <tr><td>Con qué</td><td>Claves administradas en <strong>AWS KMS</strong></td><td><strong>TLS</strong> (HTTPS); certificados de <strong>AWS Certificate Manager</strong></td></tr>
+        <tr><td>Ejemplo</td><td>Un volumen EBS cifrado: si alguien se lleva el disco, no lo puede leer</td><td>Un sitio con HTTPS: nadie en el medio puede leer la contraseña</td></tr>
+    </table>
+    <h3>S3: privado salvo que lo abras</h3>
+    <ul>
+        <li>Los buckets y objetos nuevos son <strong>privados</strong>. El <strong>bloqueo de acceso público</strong> viene
+            activado.</li>
+        <li>Los objetos nuevos se cifran en reposo por defecto.</li>
+        <li>Para dar acceso: políticas de bucket (basadas en recursos), políticas IAM, o una <strong>URL prefirmada</strong>
+            (un link temporal para un objeto puntual).</li>
+    </ul>
+    <h3>Otros servicios que conviene reconocer</h3>
+    <table>
+        <tr><th>Si la pregunta habla de…</th><th>…la respuesta suele ser</th></tr>
+        <tr><td>Ataques DDoS (denegación de servicio)</td><td><strong>AWS Shield</strong> (Standard es gratis y viene activado)</td></tr>
+        <tr><td>Filtrar pedidos web maliciosos (inyección SQL, XSS)</td><td><strong>AWS WAF</strong></td></tr>
+        <tr><td>Detectar actividad sospechosa en la cuenta</td><td><strong>Amazon GuardDuty</strong></td></tr>
+        <tr><td>Buscar vulnerabilidades en instancias o contenedores</td><td><strong>Amazon Inspector</strong></td></tr>
+        <tr><td>Guardar y rotar contraseñas de bases de datos</td><td><strong>AWS Secrets Manager</strong></td></tr>
+        <tr><td>Inicio de sesión de los usuarios de tu app web o móvil</td><td><strong>Amazon Cognito</strong></td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="conformidad">7. Conformidad y auditoría</h2>
+    <p>AWS cumple muchas normas (ISO 27001, SOC, PCI DSS…). Que AWS cumpla <strong>no hace que tu aplicación cumpla</strong>:
+    eso depende de cómo la configures.</p>
+    <p>Tres servicios que se confunden mucho:</p>
+    <table>
+        <tr><th>Servicio</th><th>Responde</th><th>Ejemplo</th></tr>
+        <tr><td><strong>AWS CloudTrail</strong></td><td>¿<strong>Quién hizo qué</strong> y cuándo? Registra las llamadas a la API.</td><td>"¿Quién borró el bucket ayer a las 3?"</td></tr>
+        <tr><td><strong>Amazon CloudWatch</strong></td><td>¿<strong>Cómo está funcionando</strong>? Métricas, logs y alarmas.</td><td>"Avisame si la CPU pasa del 80 %"</td></tr>
+        <tr><td><strong>AWS Config</strong></td><td>¿<strong>Cómo está configurado</strong> y cómo cambió? ¿Cumple mis reglas?</td><td>"¿Hay algún bucket público?"</td></tr>
+    </table>
+    <p>Y uno más: <strong>AWS Artifact</strong> es el lugar donde se descargan los <strong>informes de conformidad de AWS</strong>
+    (por ejemplo, el informe SOC para un auditor).</p>
+
+    <!-- ============================================================ -->
+    <h2 id="lab">8. Laboratorio 1: qué mirar</h2>
+    <p>El laboratorio ya trae usuarios y grupos creados. Hay que revisar qué permisos tiene cada grupo, sumar usuarios a los
+    grupos y entrar como cada uno para comprobar qué puede hacer.</p>
+    <div class="caja lab">
+        <ul>
+            <li>Al abrir cada grupo, mirá <strong>qué tipo de política</strong> tiene: si es <strong>administrada por AWS</strong>
+                (un nombre como <code>AmazonEC2ReadOnlyAccess</code>) o <strong>en línea</strong>. Abrí el JSON y buscá
+                <code>Effect</code>, <code>Action</code> y <code>Resource</code>.</li>
+            <li>Para entrar como un usuario IAM se usa la <strong>URL de inicio de sesión de la cuenta</strong> (la que aparece
+                en el panel de IAM), no el login del raíz. Conviene abrirla en una ventana de incógnito, así no cerrás tu
+                sesión del lab.</li>
+            <li>Cuando un usuario intente algo que no tiene permitido, la consola va a mostrar un error de autorización.
+                <strong>Eso es lo esperado</strong>: el lab está para que veas la denegación implícita en acción.</li>
+            <li>Comparalo con el diagrama de la sección 3: ¿el error vino de un <code>Deny</code> o de que no había ningún
+                <code>Allow</code>?</li>
+        </ul>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">9. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">1. Tu instancia EC2 corre una aplicación que sube archivos a S3. ¿Cómo le das permiso?</p>
+        <div class="opciones"><button>Creo un usuario IAM y guardo sus claves en la instancia</button><button>Le asigno un rol IAM a la instancia</button><button>Uso las claves del usuario raíz</button></div>
+        <p class="explicacion">El rol da credenciales temporales que se renuevan solas. Guardar claves en la instancia es inseguro, y el raíz nunca se usa para esto.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">2. El grupo A permite <code>s3:*</code> a Luis. El grupo B le niega explícitamente <code>s3:DeleteObject</code>. ¿Luis puede borrar objetos?</p>
+        <div class="opciones"><button>Sí, porque el grupo A le da todo S3</button><button>Depende del orden de los grupos</button><button>No, la denegación explícita gana</button></div>
+        <p class="explicacion">El orden no importa. Si una política dice Deny para esa acción, se deniega aunque otra la permita.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">3. Creás un usuario IAM nuevo y no le asignás ninguna política. ¿Qué puede hacer?</p>
+        <div class="opciones"><button>Nada: todo está denegado de forma implícita</button><button>Solo leer</button><button>Todo, hasta que le pongas límites</button></div>
+        <p class="explicacion">En IAM todo arranca denegado. Hace falta un Allow explícito para cada cosa.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">4. Una instancia EC2 tiene un sistema operativo sin parches de seguridad. ¿De quién es la responsabilidad?</p>
+        <div class="opciones"><button>De AWS</button><button>Del cliente</button><button>De los dos por partes iguales</button></div>
+        <p class="explicacion">En EC2 el sistema operativo lo administra el cliente. En RDS, en cambio, los parches los aplica AWS.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">5. Un auditor te pide el informe de cumplimiento PCI DSS de AWS. ¿Dónde lo descargás?</p>
+        <div class="opciones"><button>AWS Config</button><button>AWS CloudTrail</button><button>AWS Artifact</button></div>
+        <p class="explicacion">Artifact tiene los informes de conformidad de AWS. Config revisa tu configuración; CloudTrail registra la actividad.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">6. Alguien borró una instancia de producción. ¿Qué servicio te dice quién fue?</p>
+        <div class="opciones"><button>AWS CloudTrail</button><button>Amazon CloudWatch</button><button>Amazon Inspector</button></div>
+        <p class="explicacion">CloudTrail registra cada llamada a la API con el usuario, la hora y desde dónde se hizo.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">7. Una SCP de la organización permite solo EC2 y S3. Un usuario de esa cuenta tiene la política <code>AdministratorAccess</code>. ¿Puede usar RDS?</p>
+        <div class="opciones"><button>Sí, es administrador</button><button>No, la SCP pone el límite máximo</button><button>Solo si entra con MFA</button></div>
+        <p class="explicacion">Se puede hacer solo lo que permiten la SCP y la política IAM a la vez. La SCP no permite RDS.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">8. ¿Qué es lo primero que conviene hacer con una cuenta de AWS recién creada?</p>
+        <div class="opciones"><button>Crear claves de acceso para el raíz</button><button>Lanzar una instancia de prueba</button><button>Activar MFA en el usuario raíz</button></div>
+        <p class="explicacion">El raíz tiene acceso total: se protege con MFA y se deja de usar para el día a día.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">9. ¿Qué campo aparece en una política de bucket de S3 y no en una política asignada a un usuario?</p>
+        <div class="opciones"><button><code>Principal</code></button><button><code>Effect</code></button><button><code>Action</code></button></div>
+        <p class="explicacion">Las políticas basadas en recursos tienen que decir a quién se aplican: eso es el Principal. En una política de usuario, el "quién" es el usuario al que está asignada.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">10. Tu sitio recibe muchos pedidos con intentos de inyección SQL. ¿Qué servicio los filtra?</p>
+        <div class="opciones"><button>AWS Shield</button><button>AWS WAF</button><button>Amazon GuardDuty</button></div>
+        <p class="explicacion">WAF filtra pedidos HTTP según reglas (inyección SQL, XSS, IP bloqueadas). Shield es para DDoS; GuardDuty detecta amenazas en la cuenta.</p>
+    </div>
+
+    <p>Seguí con el <a href="../vpc/">módulo 5: redes y VPC</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+</body>
+</html>

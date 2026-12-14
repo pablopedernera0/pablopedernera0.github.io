@@ -40,6 +40,15 @@ const DIAS_NUEVO = 14;
 //   archivado       true/false: fuerza ir o no ir al Archivo, sin mirar la fecha
 const RECURSOS = [
     {
+        titulo: "Cloud Foundations: apuntes de refuerzo",
+        materias: ["infraestructura", "desarrollo", "redes"],
+        tipo: "guia",
+        carpeta: "cloud-foundations/apuntes",
+        icono: "☁️",
+        descripcion: "Repaso de los módulos 4 (seguridad e IAM) y 5 (redes y VPC) de AWS Academy Cloud Foundations: esquemas, calculadora de CIDR, guía de los laboratorios y ejercicios con corrección al instante.",
+        fecha: "2026-12-14"
+    },
+    {
         titulo: "Cloud Foundations en verano (inscripción)",
         materias: ["infraestructura", "desarrollo", "redes"],
         tipo: "aviso",
