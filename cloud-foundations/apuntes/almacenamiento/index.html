@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 7 · Almacenamiento · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 7 de AWS Academy Cloud Foundations: Amazon EBS, Amazon S3 y sus clases de almacenamiento, Amazon EFS y S3 Glacier. Con ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 7</p>
+    <span class="eyebrow">Módulo 7 · Almacenamiento</span>
+    <h1>EBS, S3, EFS y Glacier: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 7: qué tipo de almacenamiento es cada servicio, cómo elegir la clase de S3 y
+    qué mirar en el laboratorio. Sigue el orden de las secciones del curso.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los nombres y valores del laboratorio pueden cambiar: seguí siempre la guía del lab.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#tipos">Tres formas de guardar datos</a></li>
+            <li><a href="#ebs">Amazon EBS</a></li>
+            <li><a href="#s3">Amazon S3</a></li>
+            <li><a href="#efs">Amazon EFS</a></li>
+            <li><a href="#glacier">Amazon S3 Glacier</a></li>
+            <li><a href="#elegir">¿Cuál uso?</a></li>
+            <li><a href="#lab">Laboratorio 4: qué mirar</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="tipos">1. Tres formas de guardar datos</h2>
+    <table>
+        <tr><th>Tipo</th><th>Cómo se usa</th><th>Analogía</th><th>Servicio</th></tr>
+        <tr><td><strong>En bloques</strong></td><td>Como un disco: el sistema operativo lo formatea y lo monta</td><td>El disco rígido de tu computadora</td><td><strong>EBS</strong></td></tr>
+        <tr><td><strong>En archivos</strong></td><td>Carpetas y archivos compartidos por red entre varios equipos</td><td>Una carpeta compartida en la red de la oficina</td><td><strong>EFS</strong> (Linux), FSx (Windows y otros)</td></tr>
+        <tr><td><strong>En objetos</strong></td><td>Se sube y se baja el archivo entero, con una URL y metadatos</td><td>Un depósito con cajas etiquetadas</td><td><strong>S3</strong>, S3 Glacier</td></tr>
+    </table>
+    <p>Diferencia clave: en un disco (bloques) podés cambiar <strong>un pedacito</strong> de un archivo. En S3 (objetos), para
+    cambiar algo <strong>se vuelve a subir el objeto entero</strong>. Por eso una base de datos va sobre EBS, no sobre S3.</p>
+
+    <!-- ============================================================ -->
+    <h2 id="ebs">2. Amazon EBS</h2>
+    <p><strong>Elastic Block Store</strong>: discos de red para instancias EC2.</p>
+    <ul>
+        <li><strong>Persistente:</strong> los datos sobreviven a que detengas la instancia.</li>
+        <li>Vive en <strong>una zona de disponibilidad</strong>: solo se puede conectar a instancias de esa misma AZ.</li>
+        <li>En general, un volumen se conecta a <strong>una instancia a la vez</strong> (una instancia sí puede tener varios volúmenes).</li>
+        <li>Se replica dentro de su AZ para no perder datos si falla un disco físico.</li>
+        <li>Se puede <strong>cifrar</strong> y se puede <strong>agrandar</strong> o cambiar de tipo sin desconectarlo.</li>
+    </ul>
+    <h3>Instantáneas (<em>snapshots</em>)</h3>
+    <ul>
+        <li>Una copia de seguridad del volumen en un momento dado. Se guarda en S3 (no la ves en tus buckets).</li>
+        <li>Son <strong>incrementales</strong>: la primera copia todo; las siguientes, solo lo que cambió.</li>
+        <li>A partir de una instantánea se crea un volumen nuevo, <strong>incluso en otra AZ</strong>. Y la instantánea se
+            puede copiar a otra región. Es la forma de "mover" un volumen.</li>
+    </ul>
+    <h3>Tipos de volumen</h3>
+    <table>
+        <tr><th>Tipo</th><th>Base</th><th>Para</th></tr>
+        <tr><td><strong>SSD de uso general</strong> (gp3, gp2)</td><td>SSD</td><td>La mayoría de los casos: volumen raíz, servidores web, desarrollo</td></tr>
+        <tr><td><strong>SSD de IOPS provisionadas</strong> (io2, io1)</td><td>SSD</td><td>Bases de datos críticas con muchas operaciones por segundo</td></tr>
+        <tr><td><strong>HDD optimizado para rendimiento</strong> (st1)</td><td>Disco magnético</td><td>Mucho dato leído en secuencia: big data, logs</td></tr>
+        <tr><td><strong>HDD en frío</strong> (sc1)</td><td>Disco magnético</td><td>Datos que se leen poco, al menor costo</td></tr>
+    </table>
+    <p>Se cobra por <strong>GB aprovisionado por mes</strong> (aunque no lo llenes), más IOPS o rendimiento en algunos tipos,
+    más el espacio de las instantáneas.</p>
+
+    <!-- ============================================================ -->
+    <h2 id="s3">3. Amazon S3</h2>
+    <p><strong>Simple Storage Service</strong>: almacenamiento de objetos, prácticamente ilimitado.</p>
+    <table>
+        <tr><th>Concepto</th><th>Qué es</th></tr>
+        <tr><td><strong>Bucket</strong></td><td>El contenedor. Su nombre es <strong>único en todo el mundo</strong>, pero sus datos viven en <strong>la región que elegís</strong></td></tr>
+        <tr><td><strong>Objeto</strong></td><td>Un archivo más sus metadatos. Hasta 5 TB cada uno</td></tr>
+        <tr><td><strong>Clave</strong> (<em>key</em>)</td><td>El nombre completo del objeto: <code>fotos/2026/playa.jpg</code>. Las "carpetas" son en realidad parte del nombre</td></tr>
+        <tr><td><strong>Durabilidad</strong></td><td>99,999999999 % ("once nueves"): copia los datos en varias AZ de la región</td></tr>
+    </table>
+    <h3>Funciones que conviene conocer</h3>
+    <ul>
+        <li><strong>Control de versiones:</strong> guarda las versiones anteriores de cada objeto. Protege de borrados y
+            sobrescrituras accidentales.</li>
+        <li><strong>Reglas de ciclo de vida:</strong> mueven los objetos a una clase más barata con el tiempo, o los borran.
+            Ejemplo: "a los 30 días, a Standard-IA; a los 365, a Glacier Deep Archive".</li>
+        <li><strong>Sitio web estático:</strong> un bucket puede servir HTML, CSS, JS e imágenes como sitio web (sin código
+            del lado del servidor).</li>
+        <li><strong>Replicación:</strong> copia automática de los objetos a otro bucket, por ejemplo en otra región.</li>
+        <li>Seguridad: privado por defecto (ver <a href="../iam/#datos">módulo 4</a>).</li>
+    </ul>
+    <h3>Clases de almacenamiento</h3>
+    <p>Todas tienen la misma durabilidad. Lo que cambia es <strong>el costo de guardar</strong> frente al <strong>costo y el
+    tiempo de recuperar</strong>:</p>
+    <table>
+        <tr><th>Clase</th><th>Para datos que…</th><th>Recuperación</th></tr>
+        <tr><td><strong>S3 Standard</strong></td><td>Se usan seguido</td><td>Inmediata</td></tr>
+        <tr><td><strong>S3 Intelligent-Tiering</strong></td><td>No sabés cuánto se van a usar: S3 los mueve solo entre niveles</td><td>Inmediata</td></tr>
+        <tr><td><strong>S3 Standard-IA</strong> (acceso poco frecuente)</td><td>Se usan poco, pero cuando se piden hay que darlos ya</td><td>Inmediata (con cargo por GB recuperado)</td></tr>
+        <tr><td><strong>S3 One Zone-IA</strong></td><td>Se usan poco y se pueden volver a generar (una sola AZ)</td><td>Inmediata</td></tr>
+        <tr><td><strong>S3 Glacier Instant Retrieval</strong></td><td>Archivo que se consulta muy de vez en cuando</td><td>Milisegundos</td></tr>
+        <tr><td><strong>S3 Glacier Flexible Retrieval</strong></td><td>Archivo</td><td>De minutos a horas</td></tr>
+        <tr><td><strong>S3 Glacier Deep Archive</strong></td><td>Archivo de largo plazo (años), lo más barato</td><td>Hasta 12–48 horas</td></tr>
+    </table>
+    <figure>
+        <svg viewBox="0 0 720 90" role="img" aria-label="Escala: hacia la izquierda, más caro guardar y recuperación inmediata; hacia la derecha, más barato guardar y recuperación más lenta">
+            <defs><linearGradient id="esc" x1="0" x2="1"><stop offset="0" stop-color="#ff9900"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#e8edf2" text-anchor="middle">
+                <rect x="20" y="30" width="680" height="14" rx="7" fill="url(#esc)"/>
+                <text x="60" y="20">Standard</text><text x="210" y="20">Standard-IA</text><text x="370" y="20">Glacier Instant</text><text x="520" y="20">Glacier Flexible</text><text x="650" y="20">Deep Archive</text>
+                <text x="120" y="66" fill="#ff9900">más caro guardar · al instante</text>
+                <text x="590" y="66" fill="#7dd3fc">más barato guardar · más lento recuperar</text>
+            </g>
+        </svg>
+    </figure>
+    <h3>Cómo se cobra S3</h3>
+    <ul>
+        <li>GB guardados por mes (según la clase).</li>
+        <li>Pedidos (subir, listar, bajar).</li>
+        <li><strong>Transferencia de datos hacia afuera</strong> de la región. La transferencia <strong>hacia adentro</strong> (subir
+            datos) es gratis.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="efs">4. Amazon EFS</h2>
+    <p><strong>Elastic File System</strong>: un sistema de archivos de red (NFS) para Linux.</p>
+    <ul>
+        <li><strong>Muchas instancias a la vez</strong>, incluso de distintas AZ, montan el mismo sistema de archivos.</li>
+        <li><strong>Crece y se achica solo:</strong> no aprovisionás tamaño; pagás por lo que ocupás.</li>
+        <li>Caso típico: varios servidores web que tienen que ver los mismos archivos subidos por los usuarios.</li>
+    </ul>
+    <div class="caja trampa">
+        <p>EBS frente a EFS: "<strong>compartido entre varias instancias</strong>" → EFS. "<strong>Disco de una
+        instancia</strong>, de baja latencia, para una base de datos" → EBS. Si piden un sistema de archivos compartido
+        para <strong>Windows</strong>, la respuesta es <strong>Amazon FSx for Windows File Server</strong>, no EFS.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="glacier">5. Amazon S3 Glacier</h2>
+    <p>Almacenamiento para <strong>archivar</strong>: datos que hay que guardar (por norma, por respaldo) y que casi nunca se
+    leen. Es muy barato para guardar, pero recuperar lleva tiempo y tiene costo.</p>
+    <ul>
+        <li>Los datos se guardan como <strong>archivos</strong> (<em>archives</em>) dentro de <strong>almacenes</strong>
+            (<em>vaults</em>). Lo más común hoy es llegar a Glacier como clase de S3, con una regla de ciclo de vida.</li>
+        <li>Opciones de recuperación: <strong>urgente</strong> (minutos, la más cara), <strong>estándar</strong> (horas) y
+            <strong>masiva</strong> (más horas, la más barata).</li>
+        <li><strong>Bloqueo del almacén</strong> (<em>Vault Lock</em>): una política que, una vez bloqueada, no se puede
+            cambiar. Ejemplo: "nadie puede borrar nada durante 7 años". Sirve para cumplir normas.</li>
+    </ul>
+    <div class="caja examen">
+        <p>"Guardar <strong>años</strong>, acceso <strong>rarísimo</strong>, <strong>lo más barato</strong>, puede tardar
+        horas" → Glacier Deep Archive. "Archivo pero que, cuando se pide, se necesita <strong>al instante</strong>" →
+        Glacier Instant Retrieval.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="elegir">6. ¿Cuál uso?</h2>
+    <table>
+        <tr><th>Necesito…</th><th>Uso</th></tr>
+        <tr><td>El disco de una instancia EC2, para el sistema operativo o una base de datos</td><td>EBS</td></tr>
+        <tr><td>Un disco rapidísimo para datos temporales, que se pueden perder</td><td>Almacén de instancia</td></tr>
+        <tr><td>Una carpeta compartida entre varios servidores Linux</td><td>EFS</td></tr>
+        <tr><td>Guardar fotos, videos, respaldos o un sitio web estático</td><td>S3</td></tr>
+        <tr><td>Archivar datos por años, al menor costo</td><td>S3 Glacier (Deep Archive)</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="lab">7. Laboratorio 4: qué mirar</h2>
+    <p>En el laboratorio creás un volumen EBS, lo conectás a una instancia, lo usás, sacás una instantánea y creás un
+    volumen nuevo a partir de ella.</p>
+    <div class="caja lab">
+        <ul>
+            <li>Al crear el volumen, elegí <strong>la misma zona de disponibilidad que la instancia</strong>. Si no, no lo vas
+                a poder conectar. Es el error más común.</li>
+            <li>Conectar el volumen en la consola no alcanza: adentro de la instancia hay que <strong>darle formato y
+                montarlo</strong>, con comandos de Linux. Es lo que haría cualquier sistema operativo con un disco nuevo.</li>
+            <li>Escribí un archivo en el volumen <strong>antes</strong> de la instantánea. Después lo vas a encontrar en el
+                volumen restaurado: esa es la prueba de que la copia funcionó.</li>
+            <li>Mirá el estado de la instantánea: pasa por "pendiente" hasta quedar "completada".</li>
+        </ul>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">8. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">1. Tres servidores web Linux en distintas AZ tienen que leer y escribir en la misma carpeta. ¿Qué usás?</p>
+        <div class="opciones"><button>Un volumen EBS</button><button>Amazon EFS</button><button>Almacén de instancia</button></div>
+        <p class="explicacion">EFS se monta en muchas instancias a la vez, aunque estén en distintas AZ. EBS se conecta a una instancia de su misma AZ.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">2. Creaste un volumen EBS en <code>us-east-1a</code> y la instancia está en <code>us-east-1b</code>. ¿Qué pasa?</p>
+        <div class="opciones"><button>Se conecta igual, más lento</button><button>Se conecta si la instancia está detenida</button><button>No se puede conectar: tienen que estar en la misma AZ</button></div>
+        <p class="explicacion">Para pasarlo de AZ: instantánea y volumen nuevo, a partir de ella, en la otra AZ.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">3. Hay que guardar registros contables durante 10 años. Casi nunca se consultan y, si se piden, pueden tardar un día. ¿Qué clase conviene?</p>
+        <div class="opciones"><button>S3 Glacier Deep Archive</button><button>S3 Standard</button><button>S3 Intelligent-Tiering</button></div>
+        <p class="explicacion">Deep Archive es la más barata para guardar, a cambio de una recuperación de horas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">4. Los usuarios subieron fotos y se borró una por error. ¿Qué función de S3 la habría salvado?</p>
+        <div class="opciones"><button>Las reglas de ciclo de vida</button><button>El control de versiones</button><button>El sitio web estático</button></div>
+        <p class="explicacion">Con versiones activadas, un borrado deja la versión anterior recuperable.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">5. ¿Qué afirmación sobre los nombres de bucket es correcta?</p>
+        <div class="opciones"><button>Son únicos dentro de tu cuenta</button><button>Son únicos dentro de la región</button><button>Son únicos en todo el mundo, aunque el bucket vive en una región</button></div>
+        <p class="explicacion">El nombre forma parte de una URL global, por eso no puede repetirse entre cuentas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">6. ¿Qué son las instantáneas de EBS?</p>
+        <div class="opciones"><button>Copias incrementales del volumen, guardadas en S3</button><button>Copias completas cada vez, guardadas en el mismo volumen</button><button>Una réplica del volumen en otra región, siempre sincronizada</button></div>
+        <p class="explicacion">Solo la primera es completa; las siguientes guardan lo que cambió. Se pueden copiar a otra región a mano o con reglas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">7. ¿Qué tiene costo en S3?</p>
+        <div class="opciones"><button>Subir datos desde Internet</button><button>Transferir datos desde S3 hacia Internet</button><button>Crear un bucket vacío</button></div>
+        <p class="explicacion">La transferencia hacia adentro es gratis; la de salida de la región se cobra, igual que los GB guardados y los pedidos.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">8. Archivos que no se sabe con qué frecuencia se van a leer, y no querés estar moviéndolos a mano. ¿Qué clase usás?</p>
+        <div class="opciones"><button>S3 One Zone-IA</button><button>S3 Glacier Flexible Retrieval</button><button>S3 Intelligent-Tiering</button></div>
+        <p class="explicacion">Intelligent-Tiering mueve cada objeto al nivel más barato según cuánto se usa.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">9. Por norma, ningún archivo de un almacén de Glacier puede borrarse durante 7 años, ni siquiera por un administrador. ¿Qué se usa?</p>
+        <div class="opciones"><button>Bloqueo del almacén (Vault Lock)</button><button>Una política IAM</button><button>Una regla de ciclo de vida</button></div>
+        <p class="explicacion">Una vez bloqueada, la política de Vault Lock no se puede cambiar; una política IAM la puede editar un administrador.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">10. ¿Por qué una base de datos con muchas escrituras pequeñas va sobre EBS y no sobre S3?</p>
+        <div class="opciones"><button>Porque S3 no es durable</button><button>Porque en S3 hay que reescribir el objeto entero para cambiar una parte</button><button>Porque EBS es gratis</button></div>
+        <p class="explicacion">El almacenamiento en bloques permite modificar pedacitos de un archivo; el de objetos trabaja con el objeto completo.</p>
+    </div>
+
+    <p>Seguí con el <a href="../bases-de-datos/">módulo 8: bases de datos</a>, o volvé al <a href="../ec2/">módulo 6</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+</body>
+</html>

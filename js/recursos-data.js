@@ -45,7 +45,7 @@ const RECURSOS = [
         tipo: "guia",
         carpeta: "cloud-foundations/apuntes",
         icono: "☁️",
-        descripcion: "Repaso de los módulos 4 (seguridad e IAM) y 5 (redes y VPC) de AWS Academy Cloud Foundations: esquemas, calculadora de CIDR, guía de los laboratorios y ejercicios con corrección al instante.",
+        descripcion: "Repaso de los módulos 4 a 10 de AWS Academy Cloud Foundations (IAM, VPC, EC2, almacenamiento, bases de datos, arquitectura, monitoreo y escalado): esquemas, calculadoras, guía de los laboratorios y ejercicios con corrección al instante.",
         fecha: "2026-12-14"
     },
     {

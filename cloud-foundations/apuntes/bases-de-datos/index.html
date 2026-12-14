@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 8 · Bases de datos · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 8 de AWS Academy Cloud Foundations: Amazon RDS, Multi-AZ y réplicas de lectura, DynamoDB, Redshift y Aurora. Con ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 8</p>
+    <span class="eyebrow">Módulo 8 · Bases de datos</span>
+    <h1>RDS, DynamoDB, Redshift y Aurora: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 8: qué base de datos elegir para cada caso, la diferencia entre Multi-AZ y
+    réplicas de lectura, y qué mirar en el laboratorio. Sigue el orden de las secciones del curso.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los nombres y valores del laboratorio pueden cambiar: seguí siempre la guía del lab.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#administrada">Base de datos propia o administrada</a></li>
+            <li><a href="#rds">Amazon RDS</a></li>
+            <li><a href="#dynamodb">Amazon DynamoDB</a></li>
+            <li><a href="#redshift">Amazon Redshift</a></li>
+            <li><a href="#aurora">Amazon Aurora</a></li>
+            <li><a href="#elegir">¿Cuál uso?</a></li>
+            <li><a href="#lab">Laboratorio 5: qué mirar</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="administrada">1. Base de datos propia o administrada</h2>
+    <p>Podés instalar MySQL en una instancia EC2. Funciona, pero todo el mantenimiento queda de tu lado. Con una base de
+    datos <strong>administrada</strong>, AWS se ocupa de lo repetitivo:</p>
+    <table>
+        <tr><th>Tarea</th><th>MySQL en EC2</th><th>Amazon RDS</th></tr>
+        <tr><td>Instalar y parchear el motor y el sistema operativo</td><td>Vos</td><td>AWS</td></tr>
+        <tr><td>Copias de seguridad automáticas</td><td>Vos (las armás)</td><td>AWS (las configurás)</td></tr>
+        <tr><td>Alta disponibilidad (réplica en otra AZ)</td><td>Vos</td><td>AWS (Multi-AZ, una casilla)</td></tr>
+        <tr><td>Esquema, consultas, índices, usuarios de la base</td><td>Vos</td><td><strong>Vos</strong></td></tr>
+        <tr><td>Quién se conecta (grupos de seguridad)</td><td>Vos</td><td><strong>Vos</strong></td></tr>
+    </table>
+    <p>Esto es el <a href="../iam/#responsabilidad">modelo de responsabilidad compartida</a> aplicado a bases de datos.</p>
+
+    <h3>Relacional o no relacional</h3>
+    <table>
+        <tr><th></th><th>Relacional (SQL)</th><th>No relacional (NoSQL)</th></tr>
+        <tr><td>Estructura</td><td>Tablas con esquema fijo, relaciones, <code>JOIN</code></td><td>Clave–valor o documentos; cada elemento puede tener campos distintos</td></tr>
+        <tr><td>Escala</td><td>Sobre todo hacia arriba (una máquina más grande)</td><td>Hacia afuera (se reparte entre muchas máquinas)</td></tr>
+        <tr><td>Ejemplos en AWS</td><td>RDS, Aurora, Redshift</td><td>DynamoDB</td></tr>
+        <tr><td>Típico</td><td>Sistemas de gestión, ventas, inscripciones</td><td>Carritos de compra, sesiones, juegos, IoT</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="rds">2. Amazon RDS</h2>
+    <p><strong>Relational Database Service</strong>: bases relacionales administradas. Motores: <strong>MySQL, PostgreSQL,
+    MariaDB, Oracle, SQL Server</strong> y <strong>Aurora</strong>.</p>
+    <ul>
+        <li>Corre dentro de tu VPC, lo recomendable es en <strong>subredes privadas</strong>. Para eso se define un
+            <strong>grupo de subredes de base de datos</strong> (subredes de al menos dos AZ).</li>
+        <li><strong>Copias automáticas</strong> con restauración a un momento puntual (dentro del período de retención), más
+            instantáneas manuales.</li>
+        <li>Se cobra por hora de instancia, almacenamiento, copias por encima del tamaño de la base y transferencia de
+            datos.</li>
+    </ul>
+
+    <h3>Multi-AZ frente a réplicas de lectura</h3>
+    <p>Es lo que más se pregunta del módulo:</p>
+    <figure>
+        <svg viewBox="0 0 740 230" role="img" aria-label="Izquierda: Multi-AZ, una base principal en la AZ A copia de forma sincrónica a una base en espera en la AZ B, que no atiende consultas. Derecha: réplicas de lectura, la base principal copia de forma asincrónica a réplicas que sí atienden lecturas">
+            <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8c4d0"/></marker></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#e8edf2" text-anchor="middle">
+                <text x="180" y="20" fill="#ff9900" font-weight="700" font-size="15">Multi-AZ: disponibilidad</text>
+                <rect x="20" y="40" width="140" height="56" rx="8" fill="rgba(134,239,172,0.12)" stroke="#86efac"/><text x="90" y="64">Principal</text><text x="90" y="82" font-size="11" fill="#b8c4d0">AZ A · lee y escribe</text>
+                <rect x="200" y="40" width="140" height="56" rx="8" fill="#232f3e" stroke="#b8c4d0" stroke-dasharray="4 3"/><text x="270" y="64">En espera</text><text x="270" y="82" font-size="11" fill="#b8c4d0">AZ B · no atiende</text>
+                <line x1="160" y1="68" x2="196" y2="68" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="180" y="116" font-size="12" fill="#b8c4d0">copia sincrónica</text>
+                <text x="180" y="146" font-size="12">Si la principal falla, la de espera</text>
+                <text x="180" y="164" font-size="12">pasa a ser principal sola (conmutación).</text>
+                <text x="180" y="190" font-size="12" fill="#86efac">Para que la base no se caiga.</text>
+                <line x1="370" y1="10" x2="370" y2="215" stroke="rgba(255,255,255,0.12)"/>
+                <text x="560" y="20" fill="#7dd3fc" font-weight="700" font-size="15">Réplicas de lectura: rendimiento</text>
+                <rect x="400" y="40" width="140" height="56" rx="8" fill="rgba(134,239,172,0.12)" stroke="#86efac"/><text x="470" y="64">Principal</text><text x="470" y="82" font-size="11" fill="#b8c4d0">lee y escribe</text>
+                <rect x="590" y="30" width="130" height="40" rx="8" fill="#232f3e" stroke="#7dd3fc"/><text x="655" y="55">Réplica 1 · lee</text>
+                <rect x="590" y="78" width="130" height="40" rx="8" fill="#232f3e" stroke="#7dd3fc"/><text x="655" y="103">Réplica 2 · lee</text>
+                <line x1="540" y1="62" x2="586" y2="50" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <line x1="540" y1="76" x2="586" y2="98" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="560" y="140" font-size="12" fill="#b8c4d0">copia asincrónica (puede ir un poco atrás)</text>
+                <text x="560" y="164" font-size="12">Las réplicas atienden consultas de lectura:</text>
+                <text x="560" y="182" font-size="12">reportes, búsquedas, listados.</text>
+                <text x="560" y="206" font-size="12" fill="#7dd3fc">Para repartir la carga de lectura.</text>
+            </g>
+        </svg>
+    </figure>
+    <table>
+        <tr><th></th><th>Multi-AZ</th><th>Réplica de lectura</th></tr>
+        <tr><td>Objetivo</td><td><strong>Alta disponibilidad</strong></td><td><strong>Escalar lecturas</strong></td></tr>
+        <tr><td>Copia</td><td>Sincrónica</td><td>Asincrónica</td></tr>
+        <tr><td>¿Atiende consultas?</td><td>No: espera</td><td>Sí, solo lectura</td></tr>
+        <tr><td>Si falla la principal</td><td>Toma su lugar sola</td><td>Se puede promover a principal a mano</td></tr>
+        <tr><td>Ubicación</td><td>Otra AZ de la misma región</td><td>Misma AZ, otra AZ u otra región</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="dynamodb">3. Amazon DynamoDB</h2>
+    <p>Base de datos <strong>NoSQL</strong> de clave–valor y documentos, <strong>sin servidor</strong>: no elegís instancias
+    ni parcheás nada. Responde en milisegundos de un dígito, con cualquier volumen de datos.</p>
+    <table>
+        <tr><th>Concepto</th><th>Equivalente aproximado en SQL</th></tr>
+        <tr><td><strong>Tabla</strong></td><td>Tabla</td></tr>
+        <tr><td><strong>Elemento</strong> (<em>item</em>)</td><td>Fila</td></tr>
+        <tr><td><strong>Atributo</strong></td><td>Columna (pero cada elemento puede tener atributos distintos)</td></tr>
+        <tr><td><strong>Clave de partición</strong> (+ clave de ordenación, opcional)</td><td>Clave primaria</td></tr>
+    </table>
+    <p>Un elemento de una tabla <code>Estudiantes</code>:</p>
+<pre><code>{
+  "dni": "40123456",                 ← clave de partición
+  "nombre": "Lucía",
+  "carrera": "AF",
+  "modulos_aprobados": [1, 2, 3, 4]   ← otro elemento podría no tener este atributo
+}</code></pre>
+    <ul>
+        <li><strong>Capacidad:</strong> bajo demanda (pagás por pedido) o aprovisionada (reservás lecturas y escrituras por
+            segundo, con opción de Auto Scaling).</li>
+        <li><strong>Tablas globales:</strong> la misma tabla replicada en varias regiones, para usuarios de todo el mundo.</li>
+        <li>Buscar por la clave (<em>query</em>) es rápido; recorrer toda la tabla (<em>scan</em>) es lento y caro.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="redshift">4. Amazon Redshift</h2>
+    <p>Un <strong>almacén de datos</strong> (<em>data warehouse</em>): una base para <strong>analizar</strong> grandes
+    volúmenes de datos históricos con SQL, no para el día a día de una aplicación.</p>
+    <table>
+        <tr><th></th><th>Base transaccional (OLTP): RDS</th><th>Almacén de datos (OLAP): Redshift</th></tr>
+        <tr><td>Consultas</td><td>Muchas, cortas: "registrar esta venta"</td><td>Pocas, enormes: "ventas por provincia de los últimos 5 años"</td></tr>
+        <tr><td>Quién la usa</td><td>La aplicación</td><td>Analistas, tableros de BI</td></tr>
+        <tr><td>Guarda los datos</td><td>Por filas</td><td>Por columnas (más rápido para sumar y promediar)</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>"Análisis", "inteligencia de negocios", "data warehouse", "petabytes" → <strong>Redshift</strong>.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="aurora">5. Amazon Aurora</h2>
+    <p>La base relacional de AWS, <strong>compatible con MySQL y PostgreSQL</strong> (tus aplicaciones se conectan igual), pero
+    diseñada para la nube. Es parte de RDS.</p>
+    <ul>
+        <li>Mucho más rendimiento que MySQL o PostgreSQL estándar.</li>
+        <li>Guarda <strong>6 copias de los datos en 3 AZ</strong>, y el almacenamiento crece solo.</li>
+        <li>Hasta 15 réplicas de lectura.</li>
+        <li>Cuesta más que RDS MySQL, pero menos que bases comerciales con prestaciones parecidas.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="elegir">6. ¿Cuál uso?</h2>
+    <table>
+        <tr><th>El caso dice…</th><th>Uso</th></tr>
+        <tr><td>Relacional, con <code>JOIN</code> y transacciones, sin administrar servidores de base</td><td>RDS</td></tr>
+        <tr><td>Relacional, compatible con MySQL o PostgreSQL, alto rendimiento y alta disponibilidad</td><td>Aurora</td></tr>
+        <tr><td>Clave–valor, millones de pedidos por segundo, milisegundos, sin servidor</td><td>DynamoDB</td></tr>
+        <tr><td>Análisis de datos históricos, reportes de BI</td><td>Redshift</td></tr>
+        <tr><td>Tengo que controlar el sistema operativo del servidor de base de datos</td><td>Base instalada en EC2</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="lab">7. Laboratorio 5: qué mirar</h2>
+    <p>En el laboratorio creás una base RDS dentro de una VPC ya armada y la usás desde una aplicación web que corre en una
+    instancia EC2.</p>
+    <div class="caja lab">
+        <ul>
+            <li>El <strong>grupo de seguridad de la base</strong> permite el puerto de MySQL (3306) <strong>desde el grupo de
+                seguridad del servidor web</strong>, no desde Internet. Es el patrón de dos capas del
+                <a href="../vpc/#seguridad">módulo 5</a>.</li>
+            <li>El <strong>grupo de subredes de base de datos</strong> lleva subredes privadas de <strong>dos AZ</strong>. Lo
+                exige RDS para poder usar Multi-AZ.</li>
+            <li>Crear la base tarda varios minutos. Mientras tanto, mirá las opciones que elegiste: motor, clase de instancia,
+                Multi-AZ, copias automáticas.</li>
+            <li>Para conectar la aplicación se usa el <strong>punto de enlace</strong> (<em>endpoint</em>) de la base, un
+                nombre DNS, no una IP. Si hay conmutación Multi-AZ, el nombre sigue siendo el mismo.</li>
+        </ul>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">8. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">1. La base RDS de producción no puede quedar fuera de servicio si falla una zona de disponibilidad. ¿Qué activás?</p>
+        <div class="opciones"><button>Multi-AZ</button><button>Una réplica de lectura</button><button>Instantáneas manuales</button></div>
+        <p class="explicacion">Multi-AZ mantiene una copia sincrónica en otra AZ y conmuta sola si falla la principal.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">2. Los reportes del fin de mes hacen lenta la base para los usuarios. ¿Qué agregás?</p>
+        <div class="opciones"><button>Multi-AZ</button><button>Una réplica de lectura para los reportes</button><button>Más almacenamiento</button></div>
+        <p class="explicacion">La réplica de lectura saca las consultas pesadas de la base principal. La base en espera de Multi-AZ no atiende consultas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">3. Un juego en línea guarda las sesiones de millones de jugadores y necesita respuestas en milisegundos, sin administrar servidores. ¿Qué usás?</p>
+        <div class="opciones"><button>Amazon Redshift</button><button>RDS para MySQL</button><button>Amazon DynamoDB</button></div>
+        <p class="explicacion">DynamoDB es NoSQL, sin servidor, de baja latencia y escala a cualquier volumen.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">4. El área de análisis quiere consultar con SQL 5 años de ventas para un tablero de BI. ¿Qué servicio está pensado para eso?</p>
+        <div class="opciones"><button>Amazon Redshift</button><button>Amazon DynamoDB</button><button>Amazon EFS</button></div>
+        <p class="explicacion">Redshift es el almacén de datos de AWS, optimizado para consultas analíticas sobre grandes volúmenes.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">5. En RDS, ¿quién aplica los parches al sistema operativo del servidor de la base?</p>
+        <div class="opciones"><button>El cliente</button><button>AWS</button><button>Nadie: no hace falta</button></div>
+        <p class="explicacion">Es un servicio administrado: AWS parchea el SO y el motor (en la ventana de mantenimiento que elegís). Los datos y los accesos siguen siendo tuyos.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">6. ¿Qué base de AWS es compatible con MySQL y PostgreSQL y guarda 6 copias de los datos en 3 AZ?</p>
+        <div class="opciones"><button>DynamoDB</button><button>Redshift</button><button>Aurora</button></div>
+        <p class="explicacion">Aurora mantiene la compatibilidad con MySQL y PostgreSQL y replica el almacenamiento en 3 AZ.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">7. La aplicación web tiene que conectarse a RDS, y nadie más. ¿Cómo se configura el grupo de seguridad de la base?</p>
+        <div class="opciones"><button>Puerto 3306 permitido desde el grupo de seguridad de los servidores web</button><button>Puerto 3306 desde 0.0.0.0/0</button><button>Todo el tráfico desde la VPC</button></div>
+        <p class="explicacion">Referenciar el grupo de seguridad de la capa web limita el acceso a esos servidores, aunque cambien de IP.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">8. ¿Qué diferencia a la copia de Multi-AZ de la de una réplica de lectura?</p>
+        <div class="opciones"><button>Multi-AZ es asincrónica y la réplica sincrónica</button><button>Multi-AZ es sincrónica y la réplica asincrónica</button><button>Las dos son sincrónicas</button></div>
+        <p class="explicacion">Multi-AZ confirma cada escritura en las dos copias; la réplica puede quedar unos instantes atrás.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">9. En DynamoDB, ¿qué es cierto sobre los atributos?</p>
+        <div class="opciones"><button>Todos los elementos de una tabla tienen que tener los mismos</button><button>Se definen todos al crear la tabla</button><button>Solo la clave es obligatoria; cada elemento puede tener atributos distintos</button></div>
+        <p class="explicacion">Al crear la tabla se define la clave primaria; el resto del esquema es flexible.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">10. Una aplicación necesita una base relacional y el equipo quiere instalar un agente de monitoreo propio en el sistema operativo del servidor de base. ¿Qué opción lo permite?</p>
+        <div class="opciones"><button>Instalar el motor en una instancia EC2</button><button>Amazon RDS</button><button>Amazon Aurora</button></div>
+        <p class="explicacion">En RDS y Aurora no tenés acceso al sistema operativo. Si lo necesitás, la base va en EC2, con todo el mantenimiento a tu cargo.</p>
+    </div>
+
+    <p>Seguí con el <a href="../arquitectura/">módulo 9: arquitectura</a>, o volvé al <a href="../almacenamiento/">módulo 7</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+</body>
+</html>

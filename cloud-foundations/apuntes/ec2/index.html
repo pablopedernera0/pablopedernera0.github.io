@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 6 · Informática y EC2 · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 6 de AWS Academy Cloud Foundations: Amazon EC2, tipos de instancia, ciclo de vida, modelos de precios, contenedores, AWS Lambda y Elastic Beanstalk. Con ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 6</p>
+    <span class="eyebrow">Módulo 6 · Informática</span>
+    <h1>EC2, contenedores y Lambda: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 6 con esquemas, una tabla para elegir el modelo de precios y ejercicios.
+    Sigue el orden de las secciones del curso.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los nombres y valores del laboratorio pueden cambiar: seguí siempre la guía del lab.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#opciones">Las opciones de cómputo de AWS</a></li>
+            <li><a href="#lanzar">EC2: lo que se elige al lanzar una instancia</a></li>
+            <li><a href="#ciclo">EC2: ciclo de vida y almacenamiento</a></li>
+            <li><a href="#precios">EC2: modelos de precios y optimización de costos</a></li>
+            <li><a href="#contenedores">Contenedores</a></li>
+            <li><a href="#lambda">AWS Lambda</a></li>
+            <li><a href="#beanstalk">AWS Elastic Beanstalk</a></li>
+            <li><a href="#lab">Laboratorio 3 y actividades: qué mirar</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="opciones">1. Las opciones de cómputo de AWS</h2>
+    <p>Todas corren código; lo que cambia es <strong>cuánto administrás vos</strong>:</p>
+    <table>
+        <tr><th>Opción</th><th>Servicio</th><th>Vos administrás</th><th>Ideal para</th></tr>
+        <tr><td>Máquinas virtuales</td><td><strong>Amazon EC2</strong></td><td>SO, parches, software, escalado</td><td>Control total; aplicaciones tradicionales</td></tr>
+        <tr><td>Contenedores</td><td><strong>ECS, EKS, Fargate</strong></td><td>La imagen del contenedor (y los servidores, salvo con Fargate)</td><td>Microservicios, aplicaciones portables</td></tr>
+        <tr><td>Sin servidor (<em>serverless</em>)</td><td><strong>AWS Lambda</strong></td><td>Solo el código</td><td>Tareas cortas que responden a eventos</td></tr>
+        <tr><td>Plataforma (PaaS)</td><td><strong>Elastic Beanstalk</strong></td><td>El código y algo de configuración</td><td>Subir una app web sin armar la infraestructura</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="lanzar">2. EC2: lo que se elige al lanzar una instancia</h2>
+    <p>Una <strong>instancia</strong> es un servidor virtual. Al lanzarla, la consola te pide estas decisiones:</p>
+    <table>
+        <tr><th>Paso</th><th>Qué es</th><th>Para recordar</th></tr>
+        <tr><td><strong>AMI</strong></td><td>La imagen de partida: sistema operativo y, a veces, software ya instalado</td><td>Podés crear tu propia AMI a partir de una instancia configurada</td></tr>
+        <tr><td><strong>Tipo de instancia</strong></td><td>CPU, memoria, red</td><td>Se puede cambiar después (con la instancia detenida)</td></tr>
+        <tr><td><strong>Red</strong></td><td>VPC, subred, IP pública</td><td>La subred define la zona de disponibilidad</td></tr>
+        <tr><td><strong>Rol IAM</strong></td><td>Permisos para que la instancia use otros servicios</td><td>Nada de claves guardadas en la instancia (ver <a href="../iam/#iam">módulo 4</a>)</td></tr>
+        <tr><td><strong>Datos de usuario</strong> (<em>user data</em>)</td><td>Un script que corre <strong>al primer arranque</strong></td><td>Instalar y arrancar un servidor web sin entrar a la instancia</td></tr>
+        <tr><td><strong>Almacenamiento</strong></td><td>Volumen raíz (EBS) y volúmenes extra</td><td>Ver <a href="#ciclo">sección 3</a></td></tr>
+        <tr><td><strong>Etiquetas</strong> (<em>tags</em>)</td><td>Pares clave–valor: <code>Name=web-1</code>, <code>Proyecto=tesis</code></td><td>Sirven para buscar, ordenar y repartir costos</td></tr>
+        <tr><td><strong>Grupo de seguridad</strong></td><td>El firewall de la instancia</td><td>Ver <a href="../vpc/#seguridad">módulo 5</a></td></tr>
+        <tr><td><strong>Par de claves</strong></td><td>Clave pública en AWS, privada (<code>.pem</code>) para vos</td><td>Linux: SSH con la clave. Windows: la clave descifra la contraseña de administrador</td></tr>
+    </table>
+
+    <h3>Cómo leer el nombre de un tipo de instancia</h3>
+<pre><code>  m  5  .  large
+  │  │     └── tamaño: nano, micro, small, medium, large, xlarge, 2xlarge…
+  │  └──────── generación (más alto = más nuevo)
+  └─────────── familia</code></pre>
+    <table>
+        <tr><th>Familia</th><th>Optimizada para</th><th>Ejemplo de uso</th></tr>
+        <tr><td><code>t</code>, <code>m</code></td><td>Uso general (<code>t</code>: con ráfagas de CPU)</td><td>Servidores web, entornos de prueba</td></tr>
+        <tr><td><code>c</code></td><td>Cómputo</td><td>Procesamiento por lotes, servidores de juegos</td></tr>
+        <tr><td><code>r</code>, <code>x</code></td><td>Memoria</td><td>Bases de datos en memoria, análisis grandes</td></tr>
+        <tr><td><code>i</code>, <code>d</code></td><td>Almacenamiento</td><td>Bases con mucha lectura y escritura en disco</td></tr>
+        <tr><td><code>p</code>, <code>g</code></td><td>Computación acelerada (GPU)</td><td>Aprendizaje automático, gráficos</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="ciclo">3. EC2: ciclo de vida y almacenamiento</h2>
+    <figure>
+        <svg viewBox="0 -45 740 265" role="img" aria-label="Ciclo de vida de una instancia: pending, running, stopping, stopped, y terminated. Desde running se puede reiniciar o terminar">
+            <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8c4d0"/></marker></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#e8edf2" text-anchor="middle">
+                <rect x="10" y="80" width="110" height="44" rx="8" fill="#232f3e" stroke="#7dd3fc"/><text x="65" y="107">pending</text>
+                <rect x="190" y="80" width="110" height="44" rx="8" fill="rgba(134,239,172,0.12)" stroke="#86efac"/><text x="245" y="107" fill="#86efac" font-weight="700">running</text>
+                <rect x="380" y="10" width="110" height="44" rx="8" fill="#232f3e" stroke="#b8c4d0"/><text x="435" y="37">stopping</text>
+                <rect x="570" y="10" width="110" height="44" rx="8" fill="#232f3e" stroke="#ff9900"/><text x="625" y="37" fill="#ff9900">stopped</text>
+                <rect x="380" y="150" width="130" height="44" rx="8" fill="#232f3e" stroke="#b8c4d0"/><text x="445" y="177">shutting-down</text>
+                <rect x="570" y="150" width="130" height="44" rx="8" fill="rgba(252,165,165,0.12)" stroke="#fca5a5"/><text x="635" y="177" fill="#fca5a5">terminated</text>
+                <line x1="120" y1="102" x2="186" y2="102" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <line x1="300" y1="92" x2="376" y2="40" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="322" y="58" font-size="12" fill="#b8c4d0">stop</text>
+                <line x1="490" y1="32" x2="566" y2="32" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <path d="M625,10 C625,-38 65,-38 65,76" fill="none" stroke="#b8c4d0" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#f)"/>
+                <text x="345" y="-30" font-size="12" fill="#b8c4d0">start (vuelve a arrancar)</text>
+                <line x1="300" y1="114" x2="376" y2="166" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="318" y="160" font-size="12" fill="#b8c4d0">terminate</text>
+                <line x1="510" y1="172" x2="566" y2="172" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <path d="M225,80 C215,45 275,45 265,80" fill="none" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <text x="245" y="40" font-size="12" fill="#b8c4d0">reboot</text>
+            </g>
+        </svg>
+        <figcaption>Una instancia detenida se puede volver a arrancar. Una terminada, no: desaparece.</figcaption>
+    </figure>
+    <table>
+        <tr><th>Qué pasa con…</th><th>Reiniciar (<em>reboot</em>)</th><th>Detener (<em>stop</em>)</th><th>Terminar (<em>terminate</em>)</th></tr>
+        <tr><td>Se cobra la instancia</td><td>Sí</td><td><strong>No</strong> (los volúmenes EBS sí)</td><td>No</td></tr>
+        <tr><td>Volumen raíz EBS</td><td>Se conserva</td><td>Se conserva</td><td>Se borra (por defecto)</td></tr>
+        <tr><td>Almacén de instancia</td><td>Se conserva</td><td><strong>Se pierde</strong></td><td>Se pierde</td></tr>
+        <tr><td>IP pública</td><td>Se conserva</td><td><strong>Cambia</strong> (salvo con IP elástica)</td><td>Se libera</td></tr>
+        <tr><td>IP privada</td><td>Se conserva</td><td>Se conserva</td><td>Se libera</td></tr>
+    </table>
+    <ul>
+        <li><strong>Volumen EBS:</strong> un disco de red, <strong>persistente</strong>. Sobrevive a que detengas la instancia.</li>
+        <li><strong>Almacén de instancia</strong> (<em>instance store</em>): un disco físico del servidor, rápido pero
+            <strong>temporal</strong>. Sirve para datos que se pueden perder (caché, archivos temporales).</li>
+        <li><strong>Protección contra terminación:</strong> una opción que impide terminar la instancia por error, desde la
+            consola o la CLI, hasta que la desactives.</li>
+    </ul>
+    <div class="caja examen">
+        <p>EC2 Linux se cobra <strong>por segundo</strong> (con un mínimo de 60 s) mientras la instancia está en
+        <code>running</code>. Detener una instancia que no usás ahorra plata; los discos EBS se siguen cobrando.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="precios">4. EC2: modelos de precios y optimización de costos</h2>
+    <table>
+        <tr><th>Modelo</th><th>Cómo funciona</th><th>Ahorro aprox.</th><th>Cuándo conviene</th></tr>
+        <tr><td><strong>Bajo demanda</strong></td><td>Pagás por segundo u hora, sin compromiso</td><td>—</td><td>Cargas cortas, impredecibles, pruebas</td></tr>
+        <tr><td><strong>Savings Plans</strong></td><td>Te comprometés a gastar un monto por hora durante 1 o 3 años</td><td>Hasta ~72 %</td><td>Uso constante, con flexibilidad de tipo o región</td></tr>
+        <tr><td><strong>Instancias reservadas</strong></td><td>Reservás un tipo de instancia por 1 o 3 años</td><td>Hasta ~72 %</td><td>Cargas estables y previsibles (una base de datos que está siempre)</td></tr>
+        <tr><td><strong>Instancias de spot</strong></td><td>Usás capacidad sobrante de AWS; te la pueden sacar con 2 minutos de aviso</td><td>Hasta ~90 %</td><td>Trabajos que toleran cortes: procesamiento por lotes, renderizado</td></tr>
+        <tr><td><strong>Hosts dedicados</strong></td><td>Un servidor físico entero para vos</td><td>—</td><td>Licencias de software atadas al servidor físico, normas que lo exigen</td></tr>
+        <tr><td><strong>Instancias dedicadas</strong></td><td>Tus instancias en hardware que no comparte otro cliente</td><td>—</td><td>Requisitos de aislamiento</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>"<strong>Puede interrumpirse</strong>" o "<strong>el más barato</strong> para cargas flexibles" → spot.
+        "<strong>Carga estable por años</strong>" → reservadas o Savings Plans. "<strong>Licencias por socket o núcleo
+        físico</strong>" → host dedicado. "<strong>No sé cuánto voy a usar</strong>" → bajo demanda.</p>
+    </div>
+    <h3>Los cuatro pilares de la optimización de costos</h3>
+    <ol>
+        <li><strong>Elegir el tamaño adecuado</strong> (<em>right-sizing</em>): si la CPU está siempre al 10 %, la instancia
+            sobra. Bajarla a un tipo más chico.</li>
+        <li><strong>Aumentar la elasticidad:</strong> apagar lo que no se usa (entornos de prueba de noche y los fines de
+            semana) y escalar según la demanda.</li>
+        <li><strong>Elegir el modelo de precios óptimo:</strong> la tabla de arriba.</li>
+        <li><strong>Optimizar el almacenamiento:</strong> el tipo de volumen o la clase de S3 que corresponde (<a href="../almacenamiento/">módulo 7</a>).</li>
+    </ol>
+
+    <!-- ============================================================ -->
+    <h2 id="contenedores">5. Contenedores</h2>
+    <p>Un <strong>contenedor</strong> empaqueta una aplicación con todo lo que necesita (bibliotecas, configuración) y
+    corre igual en cualquier lado. Comparado con una máquina virtual, es más liviano: comparte el núcleo del sistema
+    operativo del servidor y arranca en segundos. La herramienta más conocida es <strong>Docker</strong>.</p>
+    <table>
+        <tr><th>Servicio</th><th>Qué hace</th></tr>
+        <tr><td><strong>Amazon ECS</strong></td><td>El orquestador propio de AWS: decide dónde y cuántos contenedores corren, los reinicia si fallan</td></tr>
+        <tr><td><strong>Amazon EKS</strong></td><td>Kubernetes administrado por AWS (el orquestador de código abierto más usado)</td></tr>
+        <tr><td><strong>AWS Fargate</strong></td><td>Corre los contenedores de ECS o EKS <strong>sin que administres servidores</strong></td></tr>
+        <tr><td><strong>Amazon ECR</strong></td><td>El registro donde se guardan las imágenes de contenedores</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>"Kubernetes" → EKS. "Contenedores sin administrar servidores ni clústeres de EC2" → Fargate.
+        "Guardar imágenes de Docker" → ECR.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="lambda">6. AWS Lambda</h2>
+    <p>Subís una <strong>función</strong> (código en Python, Node.js, Java…) y definís <strong>qué evento la dispara</strong>.
+    AWS se ocupa de los servidores, del escalado y de la disponibilidad.</p>
+    <figure>
+        <svg viewBox="0 0 700 120" role="img" aria-label="Un evento dispara una función Lambda, que hace una tarea y termina">
+            <defs><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8c4d0"/></marker></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#e8edf2" text-anchor="middle">
+                <rect x="10" y="20" width="200" height="80" rx="8" fill="#232f3e" stroke="#7dd3fc"/>
+                <text x="110" y="44" fill="#7dd3fc" font-weight="700">Evento</text>
+                <text x="110" y="64" font-size="12">se sube una foto a S3</text>
+                <text x="110" y="82" font-size="12">o llega un pedido HTTP, o es la hora</text>
+                <rect x="260" y="20" width="180" height="80" rx="8" fill="rgba(255,153,0,0.12)" stroke="#ff9900"/>
+                <text x="350" y="54" fill="#ff9900" font-weight="700">Función Lambda</text>
+                <text x="350" y="76" font-size="12">corre hasta 15 minutos</text>
+                <rect x="490" y="20" width="200" height="80" rx="8" fill="#232f3e" stroke="#86efac"/>
+                <text x="590" y="44" fill="#86efac" font-weight="700">Resultado</text>
+                <text x="590" y="64" font-size="12">crea una miniatura, responde,</text>
+                <text x="590" y="82" font-size="12">apaga instancias…</text>
+                <line x1="210" y1="60" x2="256" y2="60" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+                <line x1="440" y1="60" x2="486" y2="60" stroke="#b8c4d0" stroke-width="2" marker-end="url(#g)"/>
+            </g>
+        </svg>
+    </figure>
+    <ul>
+        <li><strong>Se paga por cantidad de ejecuciones y por el tiempo que corren</strong> (en milisegundos). Si no corre,
+            no se paga.</li>
+        <li>Cada ejecución dura como máximo <strong>15 minutos</strong>. Para procesos más largos: EC2 o contenedores.</li>
+        <li>Escala sola: si llegan mil eventos juntos, corren muchas copias en paralelo.</li>
+        <li>Necesita permisos para tocar otros servicios: se los da un <strong>rol IAM</strong> (rol de ejecución).</li>
+        <li>Un disparador por horario (por ejemplo, "todos los días a las 20:00") se arma con una regla de
+            <strong>Amazon EventBridge</strong>.</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="beanstalk">7. AWS Elastic Beanstalk</h2>
+    <p>Subís el código de una aplicación web (Java, Python, PHP, Node.js, .NET, Docker…) y Elastic Beanstalk
+    <strong>arma todo lo de abajo</strong>: instancias EC2, balanceador de carga, Auto Scaling y monitoreo.</p>
+    <ul>
+        <li><strong>No tiene costo propio:</strong> pagás los recursos que crea (las instancias, el balanceador…).</li>
+        <li>Seguís teniendo acceso a esos recursos y podés cambiar su configuración.</li>
+        <li>Es la respuesta típica para "<strong>desplegar una app web rápido, sin saber de infraestructura</strong>".</li>
+    </ul>
+
+    <!-- ============================================================ -->
+    <h2 id="lab">8. Laboratorio 3 y actividades: qué mirar</h2>
+    <div class="caja lab">
+        <ul>
+            <li>Al lanzar la instancia, fijate dónde se activa la <strong>protección contra terminación</strong> y dónde se
+                pegan los <strong>datos de usuario</strong>. Leé el script: son los comandos que instalan y arrancan el
+                servidor web solos.</li>
+            <li>En la pestaña de monitoreo vas a ver las <strong>comprobaciones de estado</strong> y las métricas de
+                CloudWatch. Lo vas a retomar en el <a href="../escalado/">módulo 10</a>.</li>
+            <li>Si al principio la página web no carga, revisá el <strong>grupo de seguridad</strong>: le falta permitir HTTP
+                (puerto 80). Es justamente uno de los pasos del lab.</li>
+            <li>Para <strong>cambiar el tipo de instancia</strong> o agrandar el volumen hay que hacerlo en orden: detener,
+                cambiar y arrancar. Mirá cómo cambia la IP pública después de detenerla.</li>
+            <li>Al final intentás terminar la instancia y no te deja: es la protección contra terminación funcionando.</li>
+        </ul>
+    </div>
+    <p>En las <strong>actividades de Lambda y Elastic Beanstalk</strong>, lo importante es ver qué parte armás vos y qué
+    parte arma AWS: en Lambda, solo la función, su rol y su disparador; en Beanstalk, la consola te muestra todos los
+    recursos que creó por vos.</p>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">9. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">1. Un proceso de renderizado de video puede cortarse y retomarse sin problema. ¿Qué modelo de precios es el más barato?</p>
+        <div class="opciones"><button>Bajo demanda</button><button>Instancias reservadas</button><button>Instancias de spot</button></div>
+        <p class="explicacion">Spot aprovecha capacidad sobrante con descuentos de hasta ~90 %, a cambio de que AWS pueda interrumpir la instancia.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">2. Una base de datos va a correr las 24 horas durante los próximos 3 años. ¿Qué conviene?</p>
+        <div class="opciones"><button>Instancias reservadas o Savings Plans</button><button>Spot</button><button>Bajo demanda</button></div>
+        <p class="explicacion">Para uso estable y previsible, el compromiso de 1 o 3 años da el mayor ahorro sin riesgo de interrupción.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">3. Querés que una instancia instale Apache sola la primera vez que arranca. ¿Dónde lo ponés?</p>
+        <div class="opciones"><button>En las etiquetas</button><button>En los datos de usuario</button><button>En el par de claves</button></div>
+        <p class="explicacion">Los datos de usuario son un script que se ejecuta en el primer arranque.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">4. Detenés una instancia y la volvés a arrancar. ¿Qué se perdió?</p>
+        <div class="opciones"><button>Los datos del volumen raíz EBS</button><button>La IP privada</button><button>Los datos del almacén de instancia</button></div>
+        <p class="explicacion">El almacén de instancia es temporal. EBS persiste y la IP privada se conserva; la que cambia es la IP pública.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">5. Querés correr contenedores sin administrar ningún servidor EC2. ¿Qué usás?</p>
+        <div class="opciones"><button>AWS Fargate</button><button>Amazon ECR</button><button>Elastic Beanstalk con EC2</button></div>
+        <p class="explicacion">Fargate pone el cómputo para ECS o EKS sin que veas ni administres instancias. ECR es solo el registro de imágenes.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">6. Cada vez que se sube una foto a un bucket, hay que generar una miniatura. Tarda 2 segundos. ¿Qué es lo más simple y económico?</p>
+        <div class="opciones"><button>Una instancia EC2 prendida todo el día</button><button>Una función Lambda disparada por S3</button><button>Un clúster de EKS</button></div>
+        <p class="explicacion">Lambda corre solo cuando llega el evento y se paga por los milisegundos que corre.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">7. Un proceso tarda 40 minutos por ejecución. ¿Por qué no sirve Lambda?</p>
+        <div class="opciones"><button>Porque no soporta Python</button><button>Porque es más caro</button><button>Porque cada ejecución dura como máximo 15 minutos</button></div>
+        <p class="explicacion">El límite de 15 minutos por ejecución deja afuera los procesos largos: para eso, EC2 o contenedores.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">8. Un equipo quiere publicar su app web en Python sin configurar balanceadores ni escalado. ¿Qué servicio usa?</p>
+        <div class="opciones"><button>Elastic Beanstalk</button><button>Amazon EC2</button><button>Amazon ECR</button></div>
+        <p class="explicacion">Beanstalk toma el código y arma la infraestructura (EC2, balanceador, Auto Scaling); solo se pagan esos recursos.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">9. La CPU de una instancia <code>m5.2xlarge</code> nunca pasa del 8 %. ¿Qué pilar de optimización de costos aplica?</p>
+        <div class="opciones"><button>Optimizar el almacenamiento</button><button>Elegir el tamaño adecuado</button><button>Elegir el modelo de precios</button></div>
+        <p class="explicacion">Right-sizing: pasar a un tipo más chico que alcance para la carga real.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">10. Una empresa tiene una licencia de software que se cobra por núcleo físico del servidor. ¿Qué opción de EC2 necesita?</p>
+        <div class="opciones"><button>Spot</button><button>Bajo demanda</button><button>Hosts dedicados</button></div>
+        <p class="explicacion">El host dedicado te da un servidor físico entero y visibilidad de sus núcleos, para usar licencias propias.</p>
+    </div>
+
+    <p>Seguí con el <a href="../almacenamiento/">módulo 7: almacenamiento</a>, o volvé al <a href="../vpc/">módulo 5</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+</body>
+</html>

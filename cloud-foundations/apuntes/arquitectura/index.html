@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 9 · Arquitectura en la nube · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 9 de AWS Academy Cloud Foundations: el marco de buena arquitectura de AWS (Well-Architected) y sus pilares, fiabilidad y disponibilidad, y AWS Trusted Advisor. Con calculadora de disponibilidad y ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 9</p>
+    <span class="eyebrow">Módulo 9 · Arquitectura en la nube</span>
+    <h1>Well-Architected y Trusted Advisor: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 9: los pilares del marco de buena arquitectura, cómo reconocerlos en una
+    pregunta, cuánto es "99,9 %" y qué revisa Trusted Advisor. Sigue el orden de las secciones del curso.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#marco">El marco de buena arquitectura</a></li>
+            <li><a href="#pilares">Los pilares, uno por uno</a></li>
+            <li><a href="#disponibilidad">Fiabilidad y disponibilidad</a></li>
+            <li><a href="#trusted">AWS Trusted Advisor</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="marco">1. El marco de buena arquitectura</h2>
+    <p>El <strong>AWS Well-Architected Framework</strong> es una guía de buenas prácticas para diseñar sistemas en la nube.
+    Se organiza en <strong>pilares</strong>; cada pilar tiene principios de diseño y preguntas para revisar una
+    arquitectura. La <strong>AWS Well-Architected Tool</strong> (en la consola, gratis) te hace esas preguntas sobre tu
+    sistema y te devuelve los riesgos que encuentra.</p>
+    <div class="caja examen">
+        <p>El curso trabaja <strong>cinco pilares</strong>. En 2021 AWS sumó un sexto, <strong>sostenibilidad</strong>, y el
+        examen Cloud Practitioner (CLF-C02) pregunta por los <strong>seis</strong>. Conviene saberlos todos.</p>
+    </div>
+    <table>
+        <tr><th>Pilar</th><th>La pregunta que responde</th></tr>
+        <tr><td><strong>Excelencia operativa</strong></td><td>¿Cómo lo hacemos funcionar y lo mejoramos día a día?</td></tr>
+        <tr><td><strong>Seguridad</strong></td><td>¿Cómo protegemos los datos, los sistemas y los accesos?</td></tr>
+        <tr><td><strong>Fiabilidad</strong></td><td>¿Sigue funcionando cuando algo falla? ¿Se recupera solo?</td></tr>
+        <tr><td><strong>Eficiencia del rendimiento</strong></td><td>¿Usamos los recursos adecuados, y seguimos haciéndolo cuando cambia la demanda?</td></tr>
+        <tr><td><strong>Optimización de costos</strong></td><td>¿Pagamos solo lo que necesitamos?</td></tr>
+        <tr><td><strong>Sostenibilidad</strong></td><td>¿Minimizamos el impacto ambiental (energía, recursos ociosos)?</td></tr>
+    </table>
+
+    <!-- ============================================================ -->
+    <h2 id="pilares">2. Los pilares, uno por uno</h2>
+    <p>En las preguntas no te van a decir el pilar: te describen una práctica y tenés que reconocerlo. Las pistas típicas:</p>
+
+    <h3>Excelencia operativa</h3>
+    <ul>
+        <li><strong>Infraestructura como código</strong> (por ejemplo, AWS CloudFormation): la infraestructura se describe en
+            archivos y se crea igual cada vez.</li>
+        <li>Cambios <strong>chicos, frecuentes y reversibles</strong>.</li>
+        <li><strong>Anticipar fallas</strong> y aprender de cada incidente; mejorar los procedimientos.</li>
+    </ul>
+
+    <h3>Seguridad</h3>
+    <ul>
+        <li><strong>Privilegio mínimo</strong> y una base sólida de identidades (<a href="../iam/">módulo 4</a>).</li>
+        <li><strong>Trazabilidad:</strong> registrar y auditar todo (CloudTrail).</li>
+        <li><strong>Seguridad en todas las capas</strong>: red, instancia, aplicación, datos.</li>
+        <li>Proteger los datos <strong>en reposo y en tránsito</strong>; automatizar la seguridad.</li>
+    </ul>
+
+    <h3>Fiabilidad</h3>
+    <ul>
+        <li><strong>Recuperarse automáticamente</strong> de las fallas.</li>
+        <li><strong>Escalar horizontalmente</strong>: muchas instancias chicas en lugar de una grande, para que la falla de una
+            no tire todo.</li>
+        <li><strong>Dejar de adivinar la capacidad</strong>: escalar según la demanda real.</li>
+        <li><strong>Probar los procedimientos de recuperación</strong>, no suponer que andan.</li>
+    </ul>
+
+    <h3>Eficiencia del rendimiento</h3>
+    <ul>
+        <li><strong>Usar servicios administrados y sin servidor</strong> en lugar de reinventar.</li>
+        <li><strong>Llegar a todo el mundo en minutos</strong>: desplegar en varias regiones, usar CloudFront.</li>
+        <li><strong>Experimentar</strong> con distintos tipos de instancia o de almacenamiento y medir.</li>
+    </ul>
+
+    <h3>Optimización de costos</h3>
+    <ul>
+        <li><strong>Pagar por consumo:</strong> apagar lo que no se usa.</li>
+        <li><strong>Medir</strong> y atribuir el gasto (etiquetas, Cost Explorer).</li>
+        <li>Los <a href="../ec2/#precios">cuatro pilares de la optimización de costos</a> del módulo 6.</li>
+    </ul>
+
+    <h3>Sostenibilidad</h3>
+    <ul>
+        <li><strong>Maximizar el uso</strong> de los recursos: menos servidores ociosos.</li>
+        <li>Usar <strong>servicios administrados</strong>, que comparten infraestructura de forma eficiente.</li>
+        <li>Elegir regiones y tipos de instancia más eficientes.</li>
+    </ul>
+
+    <div class="caja trampa">
+        <p>"<strong>Escalar</strong> para soportar la demanda" puede ser fiabilidad o rendimiento. Si el foco es <strong>no
+        caerse</strong> o <strong>recuperarse</strong>, es fiabilidad. Si el foco es <strong>responder rápido</strong> o
+        <strong>usar el recurso justo</strong>, es eficiencia del rendimiento.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="disponibilidad">3. Fiabilidad y disponibilidad</h2>
+    <ul>
+        <li><strong>Fiabilidad:</strong> que el sistema haga lo que tiene que hacer, cuando tiene que hacerlo, durante un
+            período.</li>
+        <li><strong>Disponibilidad:</strong> el porcentaje de tiempo en que el sistema funciona.</li>
+    </ul>
+    <h3>Los "nueves"</h3>
+    <table>
+        <tr><th>Disponibilidad</th><th>Caída máxima por año</th><th>Por mes (aprox.)</th></tr>
+        <tr><td>99 % ("dos nueves")</td><td>3,65 días</td><td>7,3 horas</td></tr>
+        <tr><td>99,9 % ("tres nueves")</td><td>8,77 horas</td><td>43,8 minutos</td></tr>
+        <tr><td>99,95 %</td><td>4,38 horas</td><td>21,9 minutos</td></tr>
+        <tr><td>99,99 % ("cuatro nueves")</td><td>52,6 minutos</td><td>4,4 minutos</td></tr>
+        <tr><td>99,999 % ("cinco nueves")</td><td>5,26 minutos</td><td>26 segundos</td></tr>
+    </table>
+    <p>Para subir la disponibilidad se trabaja sobre tres factores:</p>
+    <ul>
+        <li><strong>Tolerancia a fallas:</strong> componentes redundantes, en varias AZ, para que la falla de uno no se note.</li>
+        <li><strong>Escalabilidad:</strong> que el sistema aguante más carga sin cambiar su diseño.</li>
+        <li><strong>Recuperación:</strong> poder volver a funcionar rápido después de una falla (copias, procedimientos probados).</li>
+    </ul>
+
+    <h3>Componentes en serie o en paralelo</h3>
+    <p>Si un sistema necesita que funcionen <strong>todos</strong> sus componentes (en serie), la disponibilidad
+    <strong>baja</strong>: se multiplican. Si alcanza con que funcione <strong>uno de varios</strong> (en paralelo,
+    redundantes), <strong>sube</strong>.</p>
+    <div class="calc">
+        <p>Disponibilidad de cada componente (%): <input id="disp" value="99" inputmode="decimal" style="width:6rem">
+        &nbsp; Cantidad: <input id="cant" value="2" inputmode="numeric" style="width:4rem"></p>
+        <div class="resultado" id="disp-resultado" aria-live="polite"></div>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="trusted">4. AWS Trusted Advisor</h2>
+    <p>Un servicio que <strong>revisa tu cuenta</strong> y te recomienda mejoras, comparándola con las buenas prácticas de
+    AWS. Muestra cada verificación en verde (bien), amarillo (investigar) o rojo (actuar).</p>
+    <table>
+        <tr><th>Categoría</th><th>Ejemplo de verificación</th></tr>
+        <tr><td><strong>Optimización de costos</strong></td><td>Instancias EC2 casi sin uso; IP elásticas sin asociar; volúmenes EBS sin conectar</td></tr>
+        <tr><td><strong>Rendimiento</strong></td><td>Instancias que llegan al tope de su capacidad</td></tr>
+        <tr><td><strong>Seguridad</strong></td><td>Grupos de seguridad con puertos abiertos a todo Internet; MFA en el usuario raíz; buckets S3 abiertos</td></tr>
+        <tr><td><strong>Tolerancia a fallas</strong></td><td>Instancias todas en una sola AZ; RDS sin copias automáticas</td></tr>
+        <tr><td><strong>Cuotas de servicio</strong> (límites)</td><td>Cerca del máximo de instancias o de VPC por región</td></tr>
+    </table>
+    <p>Hoy suma también una categoría de excelencia operativa. Con los planes de soporte Basic y Developer ves las
+    verificaciones básicas (algunas de seguridad y las de cuotas); con Business o superior, <strong>todas</strong>.</p>
+    <div class="caja trampa">
+        <p>No confundir: <strong>Trusted Advisor</strong> revisa tu cuenta y te dice qué mejorar. <strong>AWS Config</strong>
+        registra la configuración y su historial, y la compara con reglas que definís vos. <strong>Inspector</strong> busca
+        vulnerabilidades en instancias y contenedores.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">5. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">1. Un equipo describe toda su infraestructura en plantillas de CloudFormation y hace cambios chicos y frecuentes. ¿Qué pilar aplica?</p>
+        <div class="opciones"><button>Fiabilidad</button><button>Excelencia operativa</button><button>Optimización de costos</button></div>
+        <p class="explicacion">Infraestructura como código y cambios chicos y reversibles son principios de excelencia operativa.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">2. "El sistema tiene que recuperarse solo si falla una instancia." ¿Qué pilar es?</p>
+        <div class="opciones"><button>Fiabilidad</button><button>Eficiencia del rendimiento</button><button>Seguridad</button></div>
+        <p class="explicacion">La recuperación automática ante fallas es el centro del pilar de fiabilidad.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">3. Activar CloudTrail y registrar todas las acciones de la cuenta corresponde al principio de…</p>
+        <div class="opciones"><button>Pagar por consumo</button><button>Escalar horizontalmente</button><button>Trazabilidad (pilar de seguridad)</button></div>
+        <p class="explicacion">Registrar y auditar quién hizo qué es trazabilidad, un principio de seguridad.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">4. ¿Cuál de estos NO es un pilar del marco de buena arquitectura?</p>
+        <div class="opciones"><button>Sostenibilidad</button><button>Escalabilidad</button><button>Optimización de costos</button></div>
+        <p class="explicacion">Los pilares son excelencia operativa, seguridad, fiabilidad, eficiencia del rendimiento, optimización de costos y sostenibilidad. La escalabilidad aparece dentro de varios, pero no es un pilar.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">5. Una aplicación necesita tres componentes, cada uno con 99 % de disponibilidad, y se cae si cualquiera falla. ¿Cuál es su disponibilidad aproximada?</p>
+        <div class="opciones"><button>97 %</button><button>99 %</button><button>99,9999 %</button></div>
+        <p class="explicacion">En serie se multiplican: 0,99 × 0,99 × 0,99 ≈ 0,970. Cada componente que se agrega en serie baja la disponibilidad.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">6. Dos servidores web redundantes, cada uno con 99 %, detrás de un balanceador. Basta con que ande uno. ¿Cuánto da el par?</p>
+        <div class="opciones"><button>98 %</button><button>99 %</button><button>99,99 %</button></div>
+        <p class="explicacion">En paralelo: 1 − (0,01 × 0,01) = 0,9999. La redundancia sube la disponibilidad.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">7. ¿Qué servicio te avisa que tenés una IP elástica sin usar y un grupo de seguridad con SSH abierto a todo Internet?</p>
+        <div class="opciones"><button>Amazon Inspector</button><button>AWS Trusted Advisor</button><button>Amazon CloudWatch</button></div>
+        <p class="explicacion">Trusted Advisor revisa la cuenta en costos, seguridad, rendimiento, tolerancia a fallas y cuotas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">8. Un 99,9 % de disponibilidad anual permite, como máximo, una caída de unas…</p>
+        <div class="opciones"><button>8,8 horas por año</button><button>52 minutos por año</button><button>3,6 días por año</button></div>
+        <p class="explicacion">El 0,1 % de un año (8.760 h) son 8,76 horas.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">9. Usar Lambda y DynamoDB en lugar de administrar servidores propios, para concentrarse en la aplicación, es un principio de…</p>
+        <div class="opciones"><button>Seguridad</button><button>Fiabilidad</button><button>Eficiencia del rendimiento</button></div>
+        <p class="explicacion">"Usar servicios administrados y sin servidor" es un principio de eficiencia del rendimiento (y también ayuda a la sostenibilidad).</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">10. Con el plan de soporte Basic, ¿qué verificaciones de Trusted Advisor ves?</p>
+        <div class="opciones"><button>Todas</button><button>Solo las básicas: algunas de seguridad y las de cuotas de servicio</button><button>Ninguna</button></div>
+        <p class="explicacion">El conjunto completo de verificaciones requiere el plan Business o superior.</p>
+    </div>
+
+    <p>Seguí con el <a href="../escalado/">módulo 10: monitoreo y escalado</a>, o volvé al <a href="../bases-de-datos/">módulo 8</a>.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+<script>
+// Calculadora de disponibilidad: n componentes iguales en serie y en paralelo.
+(() => {
+    const d = document.getElementById('disp'), n = document.getElementById('cant'), out = document.getElementById('disp-resultado');
+    const horas = p => (1 - p) * 8760;
+    const c = x => x.toFixed(1).replace('.', ',');
+    const fmtT = h => h >= 48 ? `${c(h / 24)} días` : h >= 1 ? `${c(h)} horas` : `${c(h * 60)} minutos`;
+    const fmtP = p => (p * 100).toFixed(4).replace(/\.?0+$/, '').replace('.', ',') + ' %';
+    const calc = () => {
+        const a = parseFloat(d.value.replace(',', '.')) / 100, k = parseInt(n.value, 10);
+        if (!(a > 0 && a < 1) || !(k >= 1 && k <= 10)) { out.textContent = 'Disponibilidad entre 0 y 100 (sin incluirlos); cantidad de 1 a 10.'; return; }
+        const serie = a ** k, paralelo = 1 - (1 - a) ** k;
+        out.textContent =
+            `Un componente:   ${fmtP(a)}  → caída de hasta ${fmtT(horas(a))} por año\n` +
+            `${k} en serie:      ${fmtP(serie)}  → caída de hasta ${fmtT(horas(serie))} por año (tienen que andar todos)\n` +
+            `${k} en paralelo:   ${fmtP(paralelo)}  → caída de hasta ${fmtT(horas(paralelo))} por año (alcanza con uno)`;
+    };
+    d.addEventListener('input', calc); n.addEventListener('input', calc); calc();
+})();
+</script>
+</body>
+</html>

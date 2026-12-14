@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Módulo 10 · Monitoreo y escalado · Apuntes de refuerzo</title>
+    <meta name="description" content="Apuntes de refuerzo del Módulo 10 de AWS Academy Cloud Foundations: Elastic Load Balancing, Amazon CloudWatch y Amazon EC2 Auto Scaling. Con el diagrama del laboratorio 6 y ejercicios.">
+    <link rel="stylesheet" href="../apuntes.css">
+    <script src="../apuntes.js" defer></script>
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Módulo 10</p>
+    <span class="eyebrow">Módulo 10 · Monitoreo y escalado automático</span>
+    <h1>ELB, CloudWatch y Auto Scaling: apuntes de refuerzo</h1>
+    <p class="bajada">Un repaso del módulo 10: cómo trabajan juntos el balanceador, las métricas y el escalado automático,
+    con el diagrama del último laboratorio. Sigue el orden de las secciones del curso.</p>
+
+    <p class="aviso">Estos apuntes son un complemento: no reemplazan el material del curso. Si algo no coincide,
+    vale lo que dice el curso. Los nombres y valores del laboratorio pueden cambiar: seguí siempre la guía del lab.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#juntos">Los tres servicios juntos</a></li>
+            <li><a href="#elb">Elastic Load Balancing</a></li>
+            <li><a href="#cloudwatch">Amazon CloudWatch</a></li>
+            <li><a href="#autoscaling">Amazon EC2 Auto Scaling</a></li>
+            <li><a href="#lab">Laboratorio 6: qué mirar</a></li>
+            <li><a href="#practica">Ejercicios para practicar</a></li>
+        </ol>
+    </nav>
+
+    <!-- ============================================================ -->
+    <h2 id="juntos">1. Los tres servicios juntos</h2>
+    <p>Cada uno hace una parte; combinados, arman una aplicación que <strong>se adapta sola a la demanda</strong>:</p>
+    <ul>
+        <li><strong>Elastic Load Balancing</strong> reparte el tráfico entre las instancias sanas.</li>
+        <li><strong>CloudWatch</strong> mide (por ejemplo, la CPU) y avisa cuando algo pasa un umbral.</li>
+        <li><strong>Auto Scaling</strong> agrega o quita instancias según esas mediciones, y reemplaza las que fallan.</li>
+    </ul>
+    <figure>
+        <svg viewBox="0 0 740 330" role="img" aria-label="Usuarios llegan a un balanceador de carga de aplicaciones en subredes públicas de dos AZ. El balanceador reparte a instancias de un grupo de Auto Scaling en subredes privadas de las dos AZ. CloudWatch mide la CPU y Auto Scaling agrega o quita instancias">
+            <defs><marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#b8c4d0"/></marker></defs>
+            <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#e8edf2" text-anchor="middle">
+                <rect x="250" y="8" width="160" height="36" rx="8" fill="#232f3e" stroke="#b8c4d0"/><text x="330" y="31">Usuarios</text>
+                <line x1="330" y1="44" x2="330" y2="72" stroke="#b8c4d0" stroke-width="2" marker-end="url(#f)"/>
+                <rect x="20" y="76" width="620" height="244" rx="12" fill="rgba(255,153,0,0.04)" stroke="#ff9900"/>
+                <text x="40" y="96" fill="#ff9900" text-anchor="start" font-size="12" font-weight="700">VPC</text>
+                <rect x="190" y="84" width="280" height="44" rx="8" fill="rgba(255,153,0,0.15)" stroke="#ff9900"/>
+                <text x="330" y="103" fill="#ff9900" font-weight="700">Balanceador de carga</text><text x="330" y="120" font-size="11" fill="#b8c4d0">en las subredes públicas de las dos AZ</text>
+                <rect x="40" y="148" width="270" height="160" rx="10" fill="none" stroke="#b8c4d0" stroke-dasharray="4 4"/>
+                <text x="175" y="166" fill="#b8c4d0" font-size="12">AZ A · subred privada</text>
+                <rect x="350" y="148" width="270" height="160" rx="10" fill="none" stroke="#b8c4d0" stroke-dasharray="4 4"/>
+                <text x="485" y="166" fill="#b8c4d0" font-size="12">AZ B · subred privada</text>
+                <rect x="30" y="178" width="600" height="120" rx="10" fill="rgba(134,239,172,0.05)" stroke="#86efac"/>
+                <text x="330" y="292" fill="#86efac" font-size="12">Grupo de Auto Scaling (mínimo 2 · deseado 2 · máximo 6)</text>
+                <rect x="70" y="200" width="90" height="40" rx="6" fill="#232f3e" stroke="#e8edf2"/><text x="115" y="225">EC2</text>
+                <rect x="180" y="200" width="90" height="40" rx="6" fill="#232f3e" stroke="#e8edf2" stroke-dasharray="3 3"/><text x="225" y="225" fill="#b8c4d0">EC2 nueva</text>
+                <rect x="380" y="200" width="90" height="40" rx="6" fill="#232f3e" stroke="#e8edf2"/><text x="425" y="225">EC2</text>
+                <rect x="490" y="200" width="90" height="40" rx="6" fill="#232f3e" stroke="#e8edf2" stroke-dasharray="3 3"/><text x="535" y="225" fill="#b8c4d0">EC2 nueva</text>
+                <line x1="300" y1="128" x2="125" y2="196" stroke="#b8c4d0" stroke-width="1.5" marker-end="url(#f)"/>
+                <line x1="360" y1="128" x2="425" y2="196" stroke="#b8c4d0" stroke-width="1.5" marker-end="url(#f)"/>
+                <rect x="660" y="150" width="70" height="56" rx="8" fill="#232f3e" stroke="#7dd3fc"/><text x="695" y="174" fill="#7dd3fc" font-size="12">Cloud-</text><text x="695" y="190" fill="#7dd3fc" font-size="12">Watch</text>
+                <text x="695" y="226" font-size="11" fill="#b8c4d0">CPU &gt; 50 %</text>
+                <text x="695" y="242" font-size="11" fill="#b8c4d0">→ agregar</text>
+                <line x1="660" y1="200" x2="634" y2="220" stroke="#7dd3fc" stroke-width="1.5" marker-end="url(#f)"/>
+            </g>
+        </svg>
+        <figcaption>Una arquitectura típica, parecida a la que arma el laboratorio 6. Las instancias punteadas son las que agrega Auto Scaling cuando sube la carga.</figcaption>
+    </figure>
+
+    <!-- ============================================================ -->
+    <h2 id="elb">2. Elastic Load Balancing</h2>
+    <p>Un <strong>balanceador de carga</strong> recibe todo el tráfico en un solo punto de entrada (un nombre DNS) y lo
+    reparte entre varios destinos, que pueden estar en distintas AZ.</p>
+    <ul>
+        <li><strong>Agente de escucha</strong> (<em>listener</em>): qué protocolo y puerto recibe (por ejemplo, HTTP 80).</li>
+        <li><strong>Grupo de destino</strong> (<em>target group</em>): a qué instancias (o IP, o funciones Lambda) manda el tráfico.</li>
+        <li><strong>Comprobaciones de estado</strong> (<em>health checks</em>): pide una página a cada destino cada tantos
+            segundos. Si no responde bien, <strong>deja de mandarle tráfico</strong> hasta que se recupere.</li>
+    </ul>
+    <table>
+        <tr><th>Tipo</th><th>Capa</th><th>Para</th></tr>
+        <tr><td><strong>Application Load Balancer</strong> (ALB)</td><td>7 (HTTP, HTTPS)</td><td>Aplicaciones web. Puede rutear según la URL (<code>/api</code> a un grupo, <code>/imagenes</code> a otro) o el nombre de host</td></tr>
+        <tr><td><strong>Network Load Balancer</strong> (NLB)</td><td>4 (TCP, UDP, TLS)</td><td>Millones de pedidos por segundo, latencia ultrabaja, IP fija</td></tr>
+        <tr><td><strong>Gateway Load Balancer</strong></td><td>3</td><td>Pasar el tráfico por equipos virtuales de terceros (firewalls, inspección)</td></tr>
+        <tr><td><strong>Classic Load Balancer</strong></td><td>4 y 7</td><td>Generación anterior; no se usa para cosas nuevas</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>"Ruteo por <strong>ruta de la URL</strong> o por host", "microservicios HTTP" → ALB. "<strong>TCP/UDP</strong>,
+        rendimiento extremo, IP estática" → NLB.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="cloudwatch">3. Amazon CloudWatch</h2>
+    <p>El servicio de <strong>monitoreo</strong> de AWS: junta métricas y logs, y dispara acciones.</p>
+    <table>
+        <tr><th>Pieza</th><th>Qué es</th><th>Ejemplo</th></tr>
+        <tr><td><strong>Métricas</strong></td><td>Valores medidos en el tiempo</td><td><code>CPUUtilization</code> de una instancia</td></tr>
+        <tr><td><strong>Alarmas</strong></td><td>Vigilan una métrica contra un umbral</td><td>"CPU promedio &gt; 80 % durante 5 minutos"</td></tr>
+        <tr><td><strong>Logs</strong></td><td>Registros de aplicaciones y servicios</td><td>Los logs de una función Lambda</td></tr>
+        <tr><td><strong>Paneles</strong> (<em>dashboards</em>)</td><td>Gráficos de varias métricas en una pantalla</td><td>Un panel con la CPU, la red y los errores</td></tr>
+    </table>
+    <p>Una alarma tiene tres estados: <strong>OK</strong>, <strong>ALARM</strong> (en alarma) e <strong>INSUFFICIENT_DATA</strong>
+    (no hay datos suficientes). Al pasar a ALARM puede:</p>
+    <ul>
+        <li>Mandar una notificación con <strong>Amazon SNS</strong> (mail, SMS).</li>
+        <li>Disparar una política de <strong>Auto Scaling</strong>.</li>
+        <li>Hacer una acción sobre la instancia: detenerla, reiniciarla, recuperarla.</li>
+    </ul>
+    <ul>
+        <li>EC2 manda métricas cada <strong>5 minutos</strong> sin costo; con el <strong>monitoreo detallado</strong>, cada 1 minuto (con costo).</li>
+        <li>Las reglas que reaccionan a eventos (por ejemplo, "una instancia cambió de estado") o a horarios se arman en
+            <strong>Amazon EventBridge</strong>, que antes se llamaba CloudWatch Events.</li>
+    </ul>
+    <div class="caja trampa">
+        <p>EC2 <strong>no</strong> manda por defecto la <strong>memoria RAM</strong> ni el espacio libre en disco: AWS no ve
+        adentro del sistema operativo. Para esas métricas hay que instalar el <strong>agente de CloudWatch</strong> en la
+        instancia. Y no confundir CloudWatch ("cómo está funcionando") con CloudTrail ("quién hizo qué"), del
+        <a href="../iam/#conformidad">módulo 4</a>.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="autoscaling">4. Amazon EC2 Auto Scaling</h2>
+    <p>Mantiene la <strong>cantidad justa de instancias</strong>: agrega cuando sube la demanda (<strong>escalar hacia
+    afuera</strong>, <em>scale out</em>), quita cuando baja (<strong>escalar hacia adentro</strong>, <em>scale in</em>) y
+    reemplaza las que fallan.</p>
+    <h3>Las piezas</h3>
+    <ul>
+        <li><strong>Plantilla de lanzamiento</strong> (<em>launch template</em>): <strong>qué</strong> lanzar: AMI, tipo de
+            instancia, grupo de seguridad, datos de usuario… Es la "receta" de cada instancia nueva.</li>
+        <li><strong>Grupo de Auto Scaling</strong>: <strong>dónde</strong> (en qué subredes y AZ) y <strong>cuántas</strong>:
+            <ul>
+                <li><strong>Mínimo:</strong> nunca menos que esto.</li>
+                <li><strong>Deseado:</strong> las que tiene que haber ahora.</li>
+                <li><strong>Máximo:</strong> nunca más que esto (también limita el gasto).</li>
+            </ul>
+        </li>
+        <li><strong>Política de escalado</strong>: <strong>cuándo</strong> cambiar el número deseado.</li>
+    </ul>
+    <h3>Tipos de escalado</h3>
+    <table>
+        <tr><th>Tipo</th><th>Cómo decide</th><th>Ejemplo</th></tr>
+        <tr><td><strong>Mantener</strong> una cantidad fija</td><td>Reemplaza las instancias que fallan</td><td>"Siempre 2"</td></tr>
+        <tr><td><strong>Programado</strong></td><td>Por fecha y hora</td><td>"Los lunes a las 8 subir a 6; a las 20 bajar a 2"</td></tr>
+        <tr><td><strong>Dinámico: seguimiento de destino</strong></td><td>Mantiene una métrica cerca de un valor</td><td>"CPU promedio del grupo en 50 %"</td></tr>
+        <tr><td><strong>Dinámico: por pasos o simple</strong></td><td>Reacciona a alarmas de CloudWatch</td><td>"Si CPU &gt; 70 %, +2; si &gt; 90 %, +4"</td></tr>
+        <tr><td><strong>Predictivo</strong></td><td>Aprende el patrón de días anteriores y se adelanta</td><td>Tráfico que sube todos los días a la misma hora</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>Auto Scaling + balanceador + varias AZ es la respuesta clásica para "<strong>alta disponibilidad y
+        elasticidad</strong>". Si una instancia no pasa la comprobación de estado, el grupo la termina y lanza otra.</p>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="lab">5. Laboratorio 6: qué mirar</h2>
+    <p>En el último laboratorio se arma una arquitectura como la del diagrama a partir de un servidor web que ya existe.</p>
+    <div class="caja lab">
+        <ul>
+            <li>Primero se crea una <strong>AMI</strong> a partir del servidor web. Es la imagen que va a usar cada instancia
+                nueva: por eso todas salen con la aplicación instalada.</li>
+            <li>El <strong>balanceador</strong> va en las subredes <strong>públicas</strong>; las instancias del grupo de Auto
+                Scaling, en las <strong>privadas</strong>. Los usuarios entran por el nombre DNS del balanceador, nunca
+                directo a una instancia.</li>
+            <li>En el grupo de destino, mirá la pestaña de destinos: las instancias aparecen como <em>initial</em> y después
+                <em>healthy</em> cuando pasan la comprobación de estado.</li>
+            <li>Cuando se genera carga, mirá en CloudWatch cómo la alarma pasa a <strong>ALARM</strong> y, en el grupo de
+                Auto Scaling, cómo aparecen instancias nuevas. Puede tardar algunos minutos: tené paciencia.</li>
+            <li>Al final se termina el servidor web original: la aplicación sigue andando, porque ya la sirven las instancias
+                del grupo.</li>
+        </ul>
+    </div>
+
+    <!-- ============================================================ -->
+    <h2 id="practica">6. Ejercicios para practicar</h2>
+    <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
+
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">1. Una aplicación web tiene que mandar <code>/api/*</code> a un grupo de servidores y <code>/imagenes/*</code> a otro. ¿Qué balanceador usás?</p>
+        <div class="opciones"><button>Application Load Balancer</button><button>Network Load Balancer</button><button>Gateway Load Balancer</button></div>
+        <p class="explicacion">El ALB trabaja en la capa 7 y puede rutear según la ruta de la URL o el host.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">2. Una de las instancias detrás del balanceador deja de responder. ¿Qué hace el balanceador?</p>
+        <div class="opciones"><button>La reinicia</button><button>Sigue mandándole tráfico hasta que alguien la arregle</button><button>Deja de mandarle tráfico, porque falla la comprobación de estado</button></div>
+        <p class="explicacion">El balanceador solo reparte entre destinos sanos. Reemplazar la instancia es tarea de Auto Scaling.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">3. Querés recibir un mail cuando la CPU de una instancia pase del 90 %. ¿Qué combinás?</p>
+        <div class="opciones"><button>CloudTrail y SES</button><button>Una alarma de CloudWatch y Amazon SNS</button><button>Trusted Advisor y Auto Scaling</button></div>
+        <p class="explicacion">La alarma vigila la métrica y, al pasar a ALARM, publica en un tema de SNS que manda el mail.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">4. En CloudWatch no aparece el uso de memoria RAM de tus instancias. ¿Por qué?</p>
+        <div class="opciones"><button>Hay que instalar el agente de CloudWatch dentro de la instancia</button><button>Hay que activar el monitoreo detallado</button><button>Solo se ve en instancias Windows</button></div>
+        <p class="explicacion">La memoria se mide desde adentro del sistema operativo; AWS no la ve sin el agente. El monitoreo detallado solo cambia la frecuencia de las métricas que ya hay.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">5. Un grupo de Auto Scaling tiene mínimo 2, deseado 3 y máximo 5. La carga se dispara. ¿Cuántas instancias puede llegar a tener?</p>
+        <div class="opciones"><button>3</button><button>Las que hagan falta</button><button>5</button></div>
+        <p class="explicacion">El máximo es un tope duro: también sirve para que el gasto no se descontrole.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">6. Un sistema de inscripciones recibe mucho tráfico todos los lunes de 8 a 12. ¿Qué escalado lo resuelve más simple?</p>
+        <div class="opciones"><button>Seguimiento de destino</button><button>Escalado programado</button><button>Mantener una cantidad fija</button></div>
+        <p class="explicacion">Si el pico es conocido de antemano, se programa: subir antes de las 8 y bajar después de las 12.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">7. ¿Qué define la plantilla de lanzamiento?</p>
+        <div class="opciones"><button>Qué lanzar: AMI, tipo de instancia, grupo de seguridad, datos de usuario</button><button>Cuántas instancias y en qué subredes</button><button>Cuándo agregar instancias</button></div>
+        <p class="explicacion">La plantilla es la receta de cada instancia. El "cuántas y dónde" es el grupo; el "cuándo", la política.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">8. "Mantener la CPU promedio del grupo cerca del 50 %." ¿Qué tipo de política es?</p>
+        <div class="opciones"><button>Programada</button><button>Predictiva</button><button>Seguimiento de destino</button></div>
+        <p class="explicacion">El seguimiento de destino agrega o quita instancias para acercar la métrica al valor elegido.</p>
+    </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">9. ¿Qué servicio te dice "el usuario ana detuvo la instancia i-0abc ayer a las 15"?</p>
+        <div class="opciones"><button>Amazon CloudWatch</button><button>AWS CloudTrail</button><button>Elastic Load Balancing</button></div>
+        <p class="explicacion">CloudTrail registra las acciones (llamadas a la API) con quién, cuándo y desde dónde. CloudWatch mide el funcionamiento.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">10. ¿Qué combinación da alta disponibilidad y elasticidad a una aplicación web en EC2?</p>
+        <div class="opciones"><button>Balanceador + grupo de Auto Scaling en varias AZ</button><button>Una instancia grande con IP elástica</button><button>Dos instancias en la misma subred</button></div>
+        <p class="explicacion">Varias AZ toleran la caída de una zona; Auto Scaling ajusta la cantidad y reemplaza fallas; el balanceador reparte entre las sanas.</p>
+    </div>
+
+    <p>Volvé al <a href="../">índice de apuntes</a> o al <a href="../arquitectura/">módulo 9</a>. Y después, a la evaluación
+    final del curso: con el 70 % se libera la insignia.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+        Última revisión: 14/12/2026.
+    </footer>
+</main>
+</body>
+</html>
