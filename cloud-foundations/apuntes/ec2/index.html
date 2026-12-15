@@ -216,8 +216,14 @@
             <li>Al lanzar la instancia, fijate dónde se activa la <strong>protección contra terminación</strong> y dónde se
                 pegan los <strong>datos de usuario</strong>. Leé el script: son los comandos que instalan y arrancan el
                 servidor web solos.</li>
-            <li>En la pestaña de monitoreo vas a ver las <strong>comprobaciones de estado</strong> y las métricas de
-                CloudWatch. Lo vas a retomar en el <a href="../escalado/">módulo 10</a>.</li>
+            <li><strong>Tarea 2, "Comprobaciones de estado":</strong> en la consola nueva esa pestaña se llama
+                <strong>Estado y alarmas</strong> (en el panel de abajo, entre <em>Detalles</em> y <em>Monitoreo</em>; ver la
+                captura). Lo que el instructivo llama "Accesibilidad del sistema" aparece como <strong>comprobación de estado
+                del sistema</strong> (el hardware y la red de AWS) y "Accesibilidad de la instancia", como
+                <strong>comprobación de estado de la instancia</strong> (el sistema operativo). Puede aparecer una tercera,
+                la del <strong>volumen EBS adjunto</strong>. El resumen está también en la lista de instancias:
+                "2/2 comprobaciones superadas". Las métricas de CloudWatch están en la pestaña <em>Monitoreo</em>; lo vas a
+                retomar en el <a href="../escalado/">módulo 10</a>.</li>
             <li>Si al principio la página web no carga, revisá el <strong>grupo de seguridad</strong>: le falta permitir HTTP
                 (puerto 80). Es justamente uno de los pasos del lab.</li>
             <li>Para <strong>cambiar el tipo de instancia</strong> o agrandar el volumen hay que hacerlo en orden: detener,
@@ -225,6 +231,11 @@
             <li>Al final intentás terminar la instancia y no te deja: es la protección contra terminación funcionando.</li>
         </ul>
     </div>
+    <figure>
+        <img src="img/estado-y-alarmas.png" alt="Lista de instancias con la columna de comprobaciones de estado en 2/2 superadas y, en el panel de abajo, la pestaña Estado y alarmas resaltada" width="1003" height="488" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Laboratorio 3, tarea 2: las comprobaciones de estado están en la pestaña <strong>Estado y alarmas</strong>;
+        en la lista se ven resumidas en la columna de comprobaciones.</figcaption>
+    </figure>
     <p>En las <strong>actividades de Lambda y Elastic Beanstalk</strong>, lo importante es ver qué parte armás vos y qué
     parte arma AWS: en Lambda, solo la función, su rol y su disparador; en Beanstalk, la consola te muestra todos los
     recursos que creó por vos.</p>
@@ -289,7 +300,7 @@
     <footer>
         Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
         Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
-        Última revisión: 14/12/2026.
+        Última revisión: 15/12/2026.
     </footer>
 </main>
 </body>
