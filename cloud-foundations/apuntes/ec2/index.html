@@ -224,6 +224,12 @@
                 la del <strong>volumen EBS adjunto</strong>. El resumen está también en la lista de instancias:
                 "2/2 comprobaciones superadas". Las métricas de CloudWatch (CPU, red, disco) están en la pestaña <strong>Monitoreo</strong>: cuando el instructivo dice "supervisar" o "pestaña Supervisión", es esa; lo vas a
                 retomar en el <a href="../escalado/">módulo 10</a>.</li>
+            <li><strong>Registro del sistema y captura de pantalla de la instancia:</strong> están en <strong>Acciones →
+                Monitoreo y solución de problemas</strong>, en el grupo <em>Resolución de problemas</em>: <strong>Obtener registro
+                del sistema</strong> y, justo debajo, <strong>Obtener captura de pantalla de la instancia</strong>. No confundir
+                con <em>Conéctese al puerto serie</em>, que está dos renglones más abajo: abre la consola de serie, que en las
+                cuentas del lab no está autorizada ("Esta cuenta no está autorizada a utilizar la consola de serie de EC2") y
+                que el lab no pide.</li>
             <li>Si al principio la página web no carga, revisá el <strong>grupo de seguridad</strong>: le falta permitir HTTP
                 (puerto 80). Es justamente uno de los pasos del lab.</li>
             <li>Para <strong>cambiar el tipo de instancia</strong> o agrandar el volumen hay que hacerlo en orden: detener,
@@ -235,6 +241,11 @@
         <img src="img/estado-y-alarmas.png" alt="Lista de instancias con la columna de comprobaciones de estado en 2/2 superadas y, en el panel de abajo, la pestaña Estado y alarmas resaltada" width="1003" height="488" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
         <figcaption>Laboratorio 3, tarea 2: las comprobaciones de estado están en la pestaña <strong>Estado y alarmas</strong>;
         en la lista se ven resumidas en la columna de comprobaciones.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/obtener-registro-sistema.png" alt="Menú Acciones abierto en Monitoreo y solución de problemas, con la opción Obtener registro del sistema resaltada en el grupo Resolución de problemas" width="680" height="592" loading="lazy" style="max-width:min(100%,560px);height:auto;border-radius:6px">
+        <figcaption>Acciones → Monitoreo y solución de problemas → <strong>Obtener registro del sistema</strong>. La opción
+        "Conéctese al puerto serie" no es la del lab.</figcaption>
     </figure>
     <p>En las <strong>actividades de Lambda y Elastic Beanstalk</strong>, lo importante es ver qué parte armás vos y qué
     parte arma AWS: en Lambda, solo la función, su rol y su disparador; en Beanstalk, la consola te muestra todos los
