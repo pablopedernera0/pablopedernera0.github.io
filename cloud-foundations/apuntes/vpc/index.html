@@ -242,9 +242,25 @@ Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores w
             <li>El servidor web tiene que ir en una <strong>subred pública</strong> y con <strong>IP pública</strong>. Si al
                 final el navegador no carga la página, revisá en este orden: IP pública asignada, regla HTTP (puerto 80) en el
                 grupo de seguridad, ruta <code>0.0.0.0/0</code> a la gateway de Internet en la tabla de esa subred.</li>
-            <li>Abrí la página con <code>http://</code>, no con <code>https://</code>: el servidor del lab no tiene certificado.</li>
+            <li><strong>Abrí la página con <code>http://</code>, no con <code>https://</code>.</strong> El servidor del lab solo
+                atiende en el puerto 80 (HTTP), sin certificado, y el grupo de seguridad solo abre ese puerto. Los navegadores
+                actuales intentan pasar solos a HTTPS: si pegás el DNS público sin nada adelante, o el navegador lo cambia, la
+                página no carga (queda "cargando" o da error de conexión). Escribí la dirección completa empezando con
+                <code>http://</code>, por ejemplo <code>http://ec2-…compute-1.amazonaws.com</code>. Si el navegador avisa que el
+                sitio no es seguro, elegí continuar igual. Que la barra diga <strong>"No seguro"</strong> es lo esperable en
+                este lab: significa que entraste por HTTP, que es lo correcto.</li>
         </ul>
     </div>
+    <figure>
+        <img src="img/web-server-pc.png" alt="El servidor web del lab abierto en el navegador por HTTP: la barra de direcciones dice No seguro y la página muestra el ID de la instancia, la zona de disponibilidad us-east-1b y la carga de CPU" width="1595" height="500" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Así se ve cuando funciona: "No seguro" en la barra (entraste por HTTP) y la página con el ID de la
+        instancia y su zona de disponibilidad, us-east-1b, la de la subred pública 2.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/web-server-celular.jpg" alt="La misma página del servidor web abierta desde el navegador de un celular" width="738" height="500" loading="lazy" style="max-width:min(100%,370px);height:auto;border-radius:6px">
+        <figcaption>Como la instancia tiene IP pública, la página se abre desde cualquier lado, incluso desde el celular. El
+        laboratorio, de todos modos, conviene hacerlo desde la computadora.</figcaption>
+    </figure>
     <figure>
         <img src="img/lanzar-instancia-red.png" alt="Recuadro Configuraciones de red al lanzar la instancia: VPC lab-vpc, subred lab-subnet-public2, Asignación automática de IP pública en Desactivar y Firewall en Crear un grupo de seguridad, con los dos campos a cambiar resaltados" width="1073" height="451" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
         <figcaption>Así aparece al lanzar Web Server 1. Los dos campos resaltados hay que cambiarlos: IP pública en
