@@ -230,6 +230,18 @@
                 con <em>Conéctese al puerto serie</em>, que está dos renglones más abajo: abre la consola de serie, que en las
                 cuentas del lab no está autorizada ("Esta cuenta no está autorizada a utilizar la consola de serie de EC2") y
                 que el lab no pide.</li>
+            <li><strong>La captura de pantalla de la instancia</strong> es una imagen de lo que mostraría un monitor conectado
+                al servidor: el mensaje de arranque de Amazon Linux y el <code>login:</code>. Los mensajes de
+                <code>zram_generator</code> ("system has too much memory… ignoring") son normales, no son un error.</li>
+            <li><strong>Agrandar el volumen:</strong> en <em>Acciones → Almacenamiento</em> de la instancia solo aparecen
+                asociar y desasociar volúmenes; <strong>Modificar volumen</strong> no está ahí. Con la instancia detenida, abrí
+                la pestaña <strong>Almacenamiento</strong> de la instancia y hacé clic en el <strong>ID del volumen</strong>
+                (<code>vol-…</code>): se abre la página <em>Volúmenes</em>. Marcalo y elegí <strong>Acciones → Modificar
+                volumen</strong>, poné el tamaño que pide el instructivo y confirmá. Después volvé a iniciar la instancia.</li>
+            <li><strong>Límites de EC2 (Service Quotas):</strong> la lista de cuotas de EC2 tiene cientos de filas y varias
+                páginas. No la recorras: escribí <code>Running On-Demand</code> en <em>Buscar por nombre de cuota</em>. La del
+                lab es <strong>Running On-Demand Standard (A, C, D, H, I, M, R, T, Z) instances</strong>, y su valor se mide en
+                <strong>vCPU</strong>, no en cantidad de instancias. En las cuentas del lab no se puede pedir un aumento.</li>
             <li>Si al principio la página web no carga, revisá el <strong>grupo de seguridad</strong>: le falta permitir HTTP
                 (puerto 80). Es justamente uno de los pasos del lab.</li>
             <li>Para <strong>cambiar el tipo de instancia</strong> o agrandar el volumen hay que hacerlo en orden: detener,
@@ -246,6 +258,19 @@
         <img src="img/obtener-registro-sistema.png" alt="Menú Acciones abierto en Monitoreo y solución de problemas, con la opción Obtener registro del sistema resaltada en el grupo Resolución de problemas" width="680" height="592" loading="lazy" style="max-width:min(100%,560px);height:auto;border-radius:6px">
         <figcaption>Acciones → Monitoreo y solución de problemas → <strong>Obtener registro del sistema</strong>. La opción
         "Conéctese al puerto serie" no es la del lab.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/captura-instancia.png" alt="Captura de pantalla de la instancia: texto de arranque de Amazon Linux 2023, el login y dos mensajes de zram_generator" width="720" height="160" loading="lazy" style="max-width:min(100%,560px);height:auto;border-radius:6px">
+        <figcaption>"Obtener captura de pantalla de la instancia": lo que se vería en un monitor conectado al servidor.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/modificar-volumen.png" alt="Instancia Web Server detenida y ya cambiada a t2.small; el menú Acciones, Almacenamiento solo ofrece asociar y desasociar volúmenes; abajo, en la pestaña Almacenamiento, el ID del volumen resaltado" width="1505" height="415" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Instancia detenida y con el tipo ya cambiado. "Modificar volumen" no está en Acciones → Almacenamiento:
+        se llega haciendo clic en el ID del volumen (abajo, resaltado).</figcaption>
+    </figure>
+    <figure>
+        <img src="img/service-quotas.png" alt="Service Quotas de Amazon EC2: lista de cuotas con el cuadro Buscar por nombre de cuota resaltado" width="1283" height="524" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Service Quotas de EC2: escribí <code>Running On-Demand</code> en el buscador en lugar de recorrer las páginas.</figcaption>
     </figure>
     <p>En las <strong>actividades de Lambda y Elastic Beanstalk</strong>, lo importante es ver qué parte armás vos y qué
     parte arma AWS: en Lambda, solo la función, su rol y su disparador; en Beanstalk, la consola te muestra todos los
