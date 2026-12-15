@@ -261,6 +261,24 @@ Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores w
         <figcaption>Como la instancia tiene IP pública, la página se abre desde cualquier lado, incluso desde el celular. El
         laboratorio, de todos modos, conviene hacerlo desde la computadora.</figcaption>
     </figure>
+
+    <div class="caja trampa">
+        <p><strong>Si relanzaste Web Server 1 y el puntaje no sube.</strong> Una instancia terminada sigue apareciendo en la
+        lista un rato (alrededor de una hora), <strong>con su nombre</strong>. El script que corrige el lab busca la
+        instancia por el nombre <code>Web Server 1</code>: si encuentra dos, puede tomar la terminada y las tareas 4a y 4b
+        quedan en 0. La solución es cambiarle el nombre a la terminada (en la columna <em>Name</em>, el lápiz), por ejemplo
+        a <code>Web Server X</code>, y volver a tocar <strong>Submit</strong>.</p>
+    </div>
+    <figure>
+        <img src="img/instancias-duplicadas.png" alt="Lista de instancias con dos llamadas Web Server 1: una terminada y otra en ejecución" width="1390" height="210" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <img src="img/puntaje-lab2-antes.png" alt="Puntaje 20 sobre 30: las tareas 4a y 4b, de la instancia EC2, en 0" width="580" height="390" loading="lazy" style="max-width:min(100%,400px);height:auto;border-radius:6px;margin-top:.6rem">
+        <figcaption><strong>Antes:</strong> dos instancias "Web Server 1" (una terminada) y 20/30, con las tareas de EC2 en 0.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/instancias-renombrada.png" alt="Lista de instancias con la terminada renombrada Web Server X" width="1390" height="210" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <img src="img/puntaje-lab2-despues.png" alt="Puntaje 30 sobre 30: todas las tareas en 5" width="580" height="390" loading="lazy" style="max-width:min(100%,400px);height:auto;border-radius:6px;margin-top:.6rem">
+        <figcaption><strong>Después:</strong> la terminada pasa a llamarse "Web Server X", se vuelve a enviar y da 30/30.</figcaption>
+    </figure>
     <figure>
         <img src="img/lanzar-instancia-red.png" alt="Recuadro Configuraciones de red al lanzar la instancia: VPC lab-vpc, subred lab-subnet-public2, Asignación automática de IP pública en Desactivar y Firewall en Crear un grupo de seguridad, con los dos campos a cambiar resaltados" width="1073" height="451" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
         <figcaption>Así aparece al lanzar Web Server 1. Los dos campos resaltados hay que cambiarlos: IP pública en
