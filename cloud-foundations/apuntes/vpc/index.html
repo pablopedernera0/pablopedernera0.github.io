@@ -221,6 +221,13 @@ Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores w
         <ul>
             <li>El asistente de creación de VPC arma de una vez la VPC, dos subredes, la gateway de Internet, la gateway NAT y
                 las tablas de rutas. Después abrí cada tabla de rutas y comparala con las de la <a href="#redes-vpc">sección 3</a>.</li>
+            <li><strong>Tarea 2, el bloque CIDR de las subredes nuevas:</strong> la consola cambió desde que se escribió el
+                instructivo. En <em>Bloque de CIDR de la subred IPv4</em> ya aparece una sugerencia, por ejemplo
+                <code>10.0.0.0/20</code>, con unas flechas debajo. Es solo una propuesta: hacé clic en el campo, borrala y escribí
+                <code>10.0.2.0/24</code> para la pública 2 y <code>10.0.3.0/24</code> para la privada 2. También se puede con las
+                flechas: <strong>⌃ ⌄</strong> cambian el tamaño del bloque (bajá hasta /24) y <strong>‹ ›</strong> pasan al
+                bloque siguiente o al anterior. Antes de crear, revisá que diga exactamente /24: si queda la sugerencia /20,
+                abarca de 10.0.0.0 a 10.0.15.255, se superpone con las subredes 1 y AWS la rechaza.</li>
             <li>Al sumar las subredes de la segunda zona, fijate de <strong>asociarlas a la tabla de rutas que corresponde</strong>:
                 la pública 2 con la tabla pública y la privada 2 con la privada. Es el paso que más se olvida.</li>
             <li>El servidor web tiene que ir en una <strong>subred pública</strong> y con <strong>IP pública</strong>. Si al
@@ -328,7 +335,7 @@ Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores w
     <footer>
         Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
         Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
-        Última revisión: 14/12/2026.
+        Última revisión: 15/12/2026.
     </footer>
 </main>
 <script>
