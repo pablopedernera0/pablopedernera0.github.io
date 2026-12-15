@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tips para cursar Cloud Foundations · Apuntes de refuerzo</title>
+    <meta name="description" content="Tips para cursar AWS Academy Cloud Foundations del Terciario Urquiza: qué cuenta para la insignia, ritmo sugerido, cómo hacer los laboratorios, las diferencias de la consola nueva, Skill Builder y Credly.">
+    <link rel="stylesheet" href="../apuntes.css">
+</head>
+<body>
+<main>
+    <p class="migas"><a href="../../">Cloud Foundations en verano</a> › <a href="../">Apuntes de refuerzo</a> › Tips</p>
+    <span class="eyebrow">Para cursar</span>
+    <h1>Tips para cursar Cloud Foundations</h1>
+    <p class="bajada">Lo que conviene saber para terminar el curso con la insignia sin trabarse: qué cuenta, a qué ritmo ir,
+    cómo hacer los laboratorios y qué cambió en la consola de AWS desde que se escribieron los instructivos.</p>
+
+    <p class="aviso">Si algo de esta página no coincide con lo que dice el curso, vale lo del curso. Más adelante sumamos
+    una sección para preparar la certificación Cloud Practitioner.</p>
+
+    <nav class="indice">
+        <strong>Contenido</strong>
+        <ol>
+            <li><a href="#insignia">Qué hace falta para la insignia</a></li>
+            <li><a href="#ritmo">A qué ritmo ir</a></li>
+            <li><a href="#modulo">Cómo encarar cada módulo</a></li>
+            <li><a href="#labs">Los laboratorios</a></li>
+            <li><a href="#consola">La consola nueva: diferencias con los instructivos</a></li>
+            <li><a href="#skillbuilder">Skill Builder: todavía no</a></li>
+            <li><a href="#credly">Credly: que la insignia no se pierda</a></li>
+            <li><a href="#dudas">Dudas</a></li>
+        </ol>
+    </nav>
+
+    <h2 id="insignia">1. Qué hace falta para la insignia</h2>
+    <ul>
+        <li>La insignia <strong>AWS Academy Graduate – Cloud Foundations</strong> pide <strong>al menos el 70 %</strong> en las
+            evaluaciones. Hacé la <strong>evaluación de conocimientos</strong> de cada módulo y, al final, la
+            <strong>Evaluación del curso</strong>, que pide un mínimo de 70.</li>
+        <li>Todo tiene que estar hecho <strong>antes del viernes 26/2/2027</strong>, que es el último día del curso. La insignia
+            se libera ese día, no cuando terminás: no te preocupes si no llega enseguida.</li>
+        <li>Mirá <a href="../#grades">Grades</a> cada tanto para confirmar que cada evaluación y cada laboratorio quedaron
+            registrados.</li>
+    </ul>
+
+    <h2 id="ritmo">2. A qué ritmo ir</h2>
+    <p>El curso es a tu ritmo, pero el 26/2 llega rápido si se deja todo para febrero. Una referencia:</p>
+    <div class="caja">
+        <ul>
+            <li><strong>Antes de las fiestas:</strong> módulos 1 a 4 (el 4 trae el primer laboratorio).</li>
+            <li><strong>Hasta fines de enero:</strong> módulos 5 a 8. El 6 es el más pesado: un laboratorio y dos actividades.</li>
+            <li><strong>Febrero:</strong> módulos 9 y 10 y la Evaluación del curso. El jueves 18/2 hay un encuentro de consultas.</li>
+        </ul>
+    </div>
+    <p>Mejor un rato varias veces por semana que una maratón: cada módulo con su laboratorio lleva unas dos o tres horas.</p>
+
+    <h2 id="modulo">3. Cómo encarar cada módulo</h2>
+    <ol>
+        <li>Mirá el material del módulo en el curso (videos y Student Guide).</li>
+        <li>Si tiene laboratorio, hacelo: es donde se entiende de verdad lo que dice la teoría.</li>
+        <li>Repasá con los <a href="../">apuntes de refuerzo</a> del módulo y hacé sus ejercicios: se corrigen al instante y
+            se parecen a lo que pregunta la evaluación.</li>
+        <li>Recién ahí, la evaluación de conocimientos. Leé cada pregunta entera: muchas opciones se parecen y la diferencia
+            está en una palabra ("administrado", "global", "por hora").</li>
+    </ol>
+
+    <h2 id="labs">4. Los laboratorios</h2>
+    <div class="caja lab">
+        <ul>
+            <li><strong>Desde la computadora, no desde el celular.</strong> Vas a tener el instructivo y la consola de AWS
+                abiertos a la vez.</li>
+            <li><strong>Start Lab</strong> y esperá a que el punto de <em>AWS</em> se ponga <strong>verde</strong>. Recién ahí
+                hacé clic en <em>AWS</em> para abrir la consola.</li>
+            <li>La consola está en español, con el inglés entre paréntesis. Los instructivos a veces usan otro nombre para el
+                mismo botón: buscá por el sentido, no por la palabra exacta (y mirá la <a href="#consola">sección 5</a>).</li>
+            <li>Al terminar, <strong>Submit</strong>: así se corrige y el puntaje pasa a Grades (puede tardar unos minutos). Si
+                algo no sumó, el <em>Submission Report</em> dice qué tarea falló; corregila y volvé a enviar.</li>
+            <li>Después, <strong>End Lab</strong>. La sesión tiene tiempo limitado: si se corta, volvés a tocar Start Lab.</li>
+            <li>No tengas miedo de romper algo: es un entorno de práctica de AWS Academy, sin tarjeta ni cuenta propia.</li>
+        </ul>
+    </div>
+
+    <h2 id="consola">5. La consola nueva: diferencias con los instructivos</h2>
+    <p>AWS cambia la consola más rápido de lo que se actualizan los instructivos. Estas son las que ya encontramos; el
+    detalle, con capturas, está en la sección "qué mirar" de cada módulo.</p>
+    <ul>
+        <li><strong>Laboratorio 1 (IAM):</strong> para entrar como un usuario IAM usá la URL de inicio de sesión de la cuenta
+            (está en el panel de IAM), mejor en una ventana de incógnito. Que te dé un error de permisos es lo esperado.
+            <a href="../iam/#lab">Ver más</a>.</li>
+        <li><strong>Laboratorio 2 (VPC):</strong>
+            <ul>
+                <li>El CIDR de las subredes nuevas viene con una sugerencia /20: borrala y escribí el /24 del instructivo.</li>
+                <li>Al lanzar Web Server 1, la <strong>IP pública</strong> viene en <em>Desactivar</em> y el firewall en
+                    <em>Crear un grupo de seguridad</em>: cambiá las dos cosas.</li>
+                <li>Entrá a la página con <code>http://</code> adelante: con <code>https://</code> no carga.</li>
+                <li>Si relanzaste la instancia y el puntaje no sube, renombrá la terminada y volvé a enviar.</li>
+            </ul>
+            <a href="../vpc/#lab">Ver más</a>.</li>
+        <li><strong>Laboratorio 3 (EC2):</strong>
+            <ul>
+                <li>"Comprobaciones de estado" es la pestaña <strong>Estado y alarmas</strong>; "Supervisión" es
+                    <strong>Monitoreo</strong>.</li>
+                <li><strong>Obtener registro del sistema</strong> está en Acciones → Monitoreo y solución de problemas (no es
+                    la consola de serie).</li>
+                <li><strong>Modificar volumen</strong> se abre desde el ID del volumen, no desde Acciones → Almacenamiento.</li>
+                <li>En Service Quotas, buscá <code>Running On-Demand</code>: la cuota se mide en vCPU.</li>
+            </ul>
+            <a href="../ec2/#lab">Ver más</a>.</li>
+        <li><strong>Laboratorios 4 a 6:</strong> en <a href="../almacenamiento/#lab">almacenamiento</a>,
+            <a href="../bases-de-datos/#lab">bases de datos</a> y <a href="../escalado/#lab">escalado</a> está qué mirar
+            en cada uno. Si encontrás otra diferencia, avisala en el foro y la sumamos.</li>
+    </ul>
+
+    <h2 id="skillbuilder">6. Skill Builder: todavía no</h2>
+    <p>En el curso, el módulo <em>Recursos de AWS T&amp;C</em> trae <strong>"Active su oferta de AWS Skill Builder"</strong>:
+    un año de Skill Builder con exámenes de práctica oficiales para la certificación.</p>
+    <div class="caja">
+        <ul>
+            <li><strong>No la respondas todavía.</strong> Se responde una sola vez y los 12 meses corren desde ese día.</li>
+            <li>Activala cuando vayas a preparar la certificación Cloud Practitioner, así aprovechás el año entero.</li>
+            <li>Si respondés "No", casi seguro no se puede cambiar.</li>
+        </ul>
+    </div>
+
+    <h2 id="credly">7. Credly: que la insignia no se pierda</h2>
+    <p>La insignia llega por <strong>Credly</strong> al correo con el que estás en AWS Academy. Cuando te llegue, en tu
+    cuenta de Credly sumá también tu <strong>correo personal</strong> y dejalo como principal: así la insignia queda tuya
+    aunque cambies de correo. Desde Credly la podés compartir en LinkedIn o sumar al CV.</p>
+
+    <h2 id="dudas">8. Dudas</h2>
+    <p>Escribilas en el foro <strong>Discusiones</strong> del curso: la respuesta le sirve a todos, y lo que se repita lo
+    vemos en el encuentro del 18/2.</p>
+
+    <footer>
+        Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
+        Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
+    </footer>
+</main>
+</body>
+</html>
