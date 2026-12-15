@@ -230,12 +230,26 @@ Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores w
                 abarca de 10.0.0.0 a 10.0.15.255, se superpone con las subredes 1 y AWS la rechaza.</li>
             <li>Al sumar las subredes de la segunda zona, fijate de <strong>asociarlas a la tabla de rutas que corresponde</strong>:
                 la pública 2 con la tabla pública y la privada 2 con la privada. Es el paso que más se olvida.</li>
+            <li><strong>Al lanzar Web Server 1, revisá la configuración de red.</strong> El instructivo lo dice, pero es fácil
+                saltearlo: en la consola nueva el recuadro <em>Configuraciones de red</em> ya aparece abierto (no hay que
+                tocar "Editar") y trae dos valores que hay que cambiar a mano (ver la captura de abajo):
+                <strong>Asignación automática de IP pública</strong> viene en <em>Desactivar</em> → ponela en
+                <strong>Activar</strong>; y en <strong>Firewall</strong> viene marcado <em>Crear un grupo de seguridad</em> →
+                elegí <strong>Seleccionar un grupo de seguridad existente</strong> y el grupo que creaste en el lab. En las
+                subredes que agregaste a mano la IP pública viene desactivada, y <strong>no se puede activar después</strong>:
+                si la instancia quedó sin IP pública ("Dirección IPv4 pública" y "DNS público" con un guion), terminala y
+                lanzala de nuevo (o asociale una IP elástica).</li>
             <li>El servidor web tiene que ir en una <strong>subred pública</strong> y con <strong>IP pública</strong>. Si al
                 final el navegador no carga la página, revisá en este orden: IP pública asignada, regla HTTP (puerto 80) en el
                 grupo de seguridad, ruta <code>0.0.0.0/0</code> a la gateway de Internet en la tabla de esa subred.</li>
             <li>Abrí la página con <code>http://</code>, no con <code>https://</code>: el servidor del lab no tiene certificado.</li>
         </ul>
     </div>
+    <figure>
+        <img src="img/lanzar-instancia-red.png" alt="Recuadro Configuraciones de red al lanzar la instancia: VPC lab-vpc, subred lab-subnet-public2, Asignación automática de IP pública en Desactivar y Firewall en Crear un grupo de seguridad, con los dos campos a cambiar resaltados" width="1073" height="451" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Así aparece al lanzar Web Server 1. Los dos campos resaltados hay que cambiarlos: IP pública en
+        <strong>Activar</strong> y el grupo de seguridad existente del lab.</figcaption>
+    </figure>
 
     <!-- ============================================================ -->
     <h2 id="route53">6. Route 53</h2>
