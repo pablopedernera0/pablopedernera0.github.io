@@ -276,6 +276,42 @@
     parte arma AWS: en Lambda, solo la función, su rol y su disparador; en Beanstalk, la consola te muestra todos los
     recursos que creó por vos.</p>
 
+    <h3 id="actividad-lambda">Actividad Lambda: crear <code>myStopinator</code> con la consola nueva</h3>
+    <p>La consola de Lambda cambió y la tarea 1 del instructivo no coincide con lo que se ve. Así se hace ahora:</p>
+    <ol>
+        <li>En el panel de Lambda, las funciones están separadas en <strong>Funciones de eventos</strong> (se ejecutan
+            cuando pasa algo: un horario, un cambio en un servicio) y <strong>Funciones web</strong> (responden pedidos
+            HTTP). La Stopinator la dispara un horario, así que es de eventos: quedate en esa pestaña y tocá
+            <strong>Crear función de eventos</strong>, que reemplaza al "Crear una función" del instructivo.</li>
+        <li><strong>Nombre de la función:</strong> <code>myStopinator</code>. <strong>Fuente del tiempo de
+            ejecución:</strong> dejá <em>Tiempos de ejecución administrados por AWS</em>.</li>
+        <li><strong>Versión ejecutable</strong> es lo que el instructivo llama "Tiempo de ejecución". Viene en
+            <strong>Node.js</strong>: cambiala a <strong>Python 3.11</strong> (si ya no está, cualquier Python 3 sirve). Si
+            queda en Node.js, el código del lab, que es Python, no funciona.</li>
+        <li><strong>El rol:</strong> el "Cambiar rol de ejecución predeterminado" del instructivo ahora está más abajo, en
+            <strong>Configuración adicional → General</strong>. Activá <strong>Rol de ejecución personalizada</strong>: se
+            abre un panel a la derecha. Elegí <code>myStopinatorRole</code> y tocá <strong>Guardar</strong>. Si no lo
+            hacés, Lambda crea un rol nuevo que no tiene permiso para detener instancias y la función falla.</li>
+        <li>Lo demás (Ejecución duradera, Proveedor de capacidad de EC2, URL de función, VPC…) queda desactivado. Al
+            final, <strong>Create Event Function</strong>.</li>
+    </ol>
+    <figure>
+        <img src="img/lambda-panel.png" alt="Panel de Lambda con las pestañas Funciones de eventos y Funciones web, y el botón Crear función de eventos resaltados" width="1645" height="240" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Paso 1: pestaña <strong>Funciones de eventos</strong> y botón <strong>Crear función de eventos</strong>.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/lambda-formulario.png" alt="Formulario de información básica: nombre myStopinator y Versión ejecutable en Node.js, resaltados" width="1515" height="500" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Pasos 2 y 3: el nombre y la <strong>Versión ejecutable</strong>, que viene en Node.js y hay que pasar a Python.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/lambda-rol.png" alt="Configuración adicional con el interruptor Rol de ejecución personalizada activado y, a la derecha, el panel para elegir myStopinatorRole y el botón Guardar" width="1881" height="412" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Paso 4: activar <strong>Rol de ejecución personalizada</strong>, elegir <code>myStopinatorRole</code> y <strong>Guardar</strong>.</figcaption>
+    </figure>
+    <figure>
+        <img src="img/lambda-crear.png" alt="Configuración adicional con el rol myStopinatorRole ya asignado y el botón Create Event Function" width="1620" height="705" loading="lazy" style="max-width:100%;height:auto;border-radius:6px">
+        <figcaption>Paso 5: con el rol ya asignado, <strong>Create Event Function</strong>.</figcaption>
+    </figure>
+
     <!-- ============================================================ -->
     <h2 id="practica">9. Ejercicios para practicar</h2>
     <p>Elegí una respuesta: se marca la correcta y aparece la explicación. <span class="puntaje"></span></p>
