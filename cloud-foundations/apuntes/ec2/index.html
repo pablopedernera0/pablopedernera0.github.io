@@ -50,7 +50,7 @@
     <p>Una <strong>instancia</strong> es un servidor virtual. Al lanzarla, la consola te pide estas decisiones:</p>
     <table>
         <tr><th>Paso</th><th>Qué es</th><th>Para recordar</th></tr>
-        <tr><td><strong>AMI</strong></td><td>La imagen de partida: sistema operativo y, a veces, software ya instalado</td><td>Podés crear tu propia AMI a partir de una instancia configurada</td></tr>
+        <tr><td><strong>AMI</strong></td><td>La imagen de partida. Incluye tres cosas: la <strong>plantilla del volumen raíz</strong> (sistema operativo, software y configuración), los <strong>permisos de lanzamiento</strong> (qué cuentas de AWS pueden usarla) y la <strong>asignación de dispositivos de bloques</strong> (qué volúmenes EBS se conectan al lanzar)</td><td>Podés crear tu propia AMI a partir de una instancia configurada</td></tr>
         <tr><td><strong>Tipo de instancia</strong></td><td>CPU, memoria, red</td><td>Se puede cambiar después (con la instancia detenida)</td></tr>
         <tr><td><strong>Red</strong></td><td>VPC, subred, IP pública</td><td>La subred define la zona de disponibilidad</td></tr>
         <tr><td><strong>Rol IAM</strong></td><td>Permisos para que la instancia use otros servicios</td><td>Nada de claves guardadas en la instancia (ver <a href="../iam/#iam">módulo 4</a>)</td></tr>
@@ -136,7 +136,19 @@
     <div class="caja examen">
         <p>"<strong>Puede interrumpirse</strong>" o "<strong>el más barato</strong> para cargas flexibles" → spot.
         "<strong>Carga estable por años</strong>" → reservadas o Savings Plans. "<strong>Licencias por socket o núcleo
-        físico</strong>" → host dedicado. "<strong>No sé cuánto voy a usar</strong>" → bajo demanda.</p>
+        físico</strong>" → host dedicado. "<strong>No sé cuánto voy a usar</strong>" → bajo demanda.
+        "<strong>No compartir hardware con otros clientes</strong>" → instancias dedicadas.</p>
+    </div>
+    <p><strong>Regla práctica:</strong> lo constante se reserva; lo variable o temporal va bajo demanda. Y se pueden
+    combinar. Ejemplo típico: una aplicación usa 4 instancias todo el año y 12 el último día de cada mes. Lo más
+    rentable es <strong>4 reservadas</strong> (la base) <strong>más 8 bajo demanda</strong> solo ese día. Reservar 12
+    paga capacidad ociosa 29 días al mes; poner todo bajo demanda paga de más por la base que nunca se apaga.</p>
+    <div class="caja trampa">
+        <p><strong>Instancias reservadas programadas.</strong> Las evaluaciones del curso todavía las nombran: una reserva
+        para un horario que se repite (por ejemplo, un informe que corre todos los lunes de 8 a 10). Si la pregunta del
+        curso dice "<strong>se repite en un horario fijo</strong>", la respuesta esperada es esa. Pero AWS ya no las vende:
+        hoy ese caso se resuelve con Savings Plans o con bajo demanda más apagado programado. En el examen de certificación
+        (CLF-C02) no aparecen.</p>
     </div>
     <h3>Los cuatro pilares de la optimización de costos</h3>
     <ol>
@@ -208,6 +220,17 @@
         <li>Seguís teniendo acceso a esos recursos y podés cambiar su configuración.</li>
         <li>Es la respuesta típica para "<strong>desplegar una app web rápido, sin saber de infraestructura</strong>".</li>
     </ul>
+    <div class="caja examen">
+        <p><strong>Distractores que aparecen en las preguntas de cómputo:</strong></p>
+        <ul>
+            <li><strong>AWS OpsWorks:</strong> administración de configuración con Chef y Puppet sobre instancias EC2.
+                No despliega código sin servidor. (AWS lo dio de baja en 2024, pero el curso lo sigue nombrando.)</li>
+            <li><strong>AWS Config:</strong> registra y evalúa la configuración de los recursos. Es auditoría, no
+                cómputo: no corre código.</li>
+        </ul>
+        <p>"<strong>Sin servidor</strong>" apunta a Lambda; "<strong>subir la app y que AWS arme el entorno</strong>",
+        a Elastic Beanstalk.</p>
+    </div>
 
     <!-- ============================================================ -->
     <h2 id="lab">8. Laboratorio 3 y actividades: qué mirar</h2>
@@ -384,13 +407,28 @@
         <div class="opciones"><button>Spot</button><button>Bajo demanda</button><button>Hosts dedicados</button></div>
         <p class="explicacion">El host dedicado te da un servidor físico entero y visibilidad de sus núcleos, para usar licencias propias.</p>
     </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">11. Una aplicación usa 4 instancias todo el año y 12 el último día de cada mes. ¿Cuál es la opción más rentable?</p>
+        <div class="opciones"><button>12 instancias reservadas</button><button>4 reservadas y 8 bajo demanda el último día</button><button>16 instancias bajo demanda todo el mes</button></div>
+        <p class="explicacion">La base constante se reserva y el pico, que dura un día, se paga bajo demanda solo cuando hace falta. Reservar 12 paga 8 instancias ociosas casi todo el mes.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">12. ¿Cuál de estas cosas <strong>no</strong> forma parte de una AMI?</p>
+        <div class="opciones"><button>La plantilla del volumen raíz</button><button>Los permisos de lanzamiento</button><button>El grupo de seguridad de la instancia</button></div>
+        <p class="explicacion">La AMI trae la plantilla del volumen raíz, los permisos de lanzamiento y la asignación de dispositivos de bloques. El grupo de seguridad se elige al lanzar cada instancia.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">13. Hay que desplegar código que corra sin administrar ningún servidor. ¿Qué servicio es?</p>
+        <div class="opciones"><button>AWS Lambda</button><button>AWS OpsWorks</button><button>AWS Config</button></div>
+        <p class="explicacion">Lambda es el cómputo sin servidor. OpsWorks configura instancias EC2 con Chef o Puppet, y Config audita la configuración de los recursos.</p>
+    </div>
 
     <p>Seguí con el <a href="../almacenamiento/">módulo 7: almacenamiento</a>, o volvé al <a href="../vpc/">módulo 5</a>.</p>
 
     <footer>
         Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
         Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
-        Última revisión: 15/12/2026.
+        Última revisión: 16/12/2026.
     </footer>
 </main>
 </body>

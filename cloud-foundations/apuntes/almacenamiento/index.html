@@ -52,14 +52,21 @@
         <li>Vive en <strong>una zona de disponibilidad</strong>: solo se puede conectar a instancias de esa misma AZ.</li>
         <li>En general, un volumen se conecta a <strong>una instancia a la vez</strong> (una instancia sí puede tener varios volúmenes).</li>
         <li>Se replica dentro de su AZ para no perder datos si falla un disco físico.</li>
-        <li>Se puede <strong>cifrar</strong> y se puede <strong>agrandar</strong> o cambiar de tipo sin desconectarlo.</li>
+        <li>Se puede <strong>cifrar</strong> (con claves de AWS KMS, sin cambiar nada en la aplicación) y se puede
+            <strong>agrandar</strong> o cambiar de tipo sin desconectarlo.</li>
     </ul>
+    <div class="caja trampa">
+        <p><strong>Lo que se pierde al detener una instancia no es EBS:</strong> es el <strong>almacén de instancia</strong>
+        (<em>instance store</em>), el disco temporal pegado al servidor físico. EBS persiste.</p>
+    </div>
     <h3>Instantáneas (<em>snapshots</em>)</h3>
     <ul>
         <li>Una copia de seguridad del volumen en un momento dado. Se guarda en S3 (no la ves en tus buckets).</li>
         <li>Son <strong>incrementales</strong>: la primera copia todo; las siguientes, solo lo que cambió.</li>
         <li>A partir de una instantánea se crea un volumen nuevo, <strong>incluso en otra AZ</strong>. Y la instantánea se
             puede copiar a otra región. Es la forma de "mover" un volumen.</li>
+        <li><strong>No son automáticas:</strong> las sacás a mano o las programás (con Amazon Data Lifecycle Manager o
+            AWS Backup). Si una opción dice "EBS hace respaldos automáticos" o "respaldos en cinta", es un distractor.</li>
     </ul>
     <h3>Tipos de volumen</h3>
     <table>
@@ -90,7 +97,9 @@
             Ejemplo: "a los 30 días, a Standard-IA; a los 365, a Glacier Deep Archive".</li>
         <li><strong>Sitio web estático:</strong> un bucket puede servir HTML, CSS, JS e imágenes como sitio web (sin código
             del lado del servidor).</li>
-        <li><strong>Replicación:</strong> copia automática de los objetos a otro bucket, por ejemplo en otra región.</li>
+        <li><strong>Replicación:</strong> copia automática de los objetos a otro bucket, por ejemplo en otra región.
+            Ojo con la diferencia: <strong>entre AZ de la misma región</strong> S3 copia siempre, sin que hagas nada;
+            <strong>a otra región</strong> solo si configurás la replicación entre regiones (CRR).</li>
         <li>Seguridad: privado por defecto (ver <a href="../iam/#datos">módulo 4</a>).</li>
     </ul>
     <h3>Clases de almacenamiento</h3>
@@ -106,6 +115,8 @@
         <tr><td><strong>S3 Glacier Flexible Retrieval</strong></td><td>Archivo</td><td>De minutos a horas</td></tr>
         <tr><td><strong>S3 Glacier Deep Archive</strong></td><td>Archivo de largo plazo (años), lo más barato</td><td>Hasta 12–48 horas</td></tr>
     </table>
+    <p>Si en una pregunta aparece <strong>Redundancia reducida</strong> (RRS): es una clase vieja, con menos durabilidad,
+    que AWS ya no recomienda. Para datos que se pueden regenerar, hoy se usa One Zone-IA.</p>
     <figure>
         <svg viewBox="0 0 720 90" role="img" aria-label="Escala: hacia la izquierda, más caro guardar y recuperación inmediata; hacia la derecha, más barato guardar y recuperación más lenta">
             <defs><linearGradient id="esc" x1="0" x2="1"><stop offset="0" stop-color="#ff9900"/><stop offset="1" stop-color="#7dd3fc"/></linearGradient></defs>
@@ -238,13 +249,23 @@
         <div class="opciones"><button>Porque S3 no es durable</button><button>Porque en S3 hay que reescribir el objeto entero para cambiar una parte</button><button>Porque EBS es gratis</button></div>
         <p class="explicacion">El almacenamiento en bloques permite modificar pedacitos de un archivo; el de objetos trabaja con el objeto completo.</p>
     </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">11. Creaste un bucket en São Paulo. ¿Qué pasa con sus objetos si no configurás nada más?</p>
+        <div class="opciones"><button>Se copian solos a otra región</button><button>Se copian en varias AZ de São Paulo</button><button>Quedan en un solo disco hasta que actives la replicación</button></div>
+        <p class="explicacion">S3 siempre guarda copias en varias AZ de la región del bucket. Para tener copia en otra región hay que configurar la replicación entre regiones.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">12. ¿Cuál de estas afirmaciones sobre EBS es correcta?</p>
+        <div class="opciones"><button>Hace respaldos automáticos en cinta</button><button>Se replica entre zonas de disponibilidad</button><button>Permite cifrar volúmenes sin cambiar la aplicación</button></div>
+        <p class="explicacion">EBS cifra con AWS KMS de forma transparente. Se replica dentro de su AZ, no entre zonas, y las instantáneas hay que sacarlas o programarlas.</p>
+    </div>
 
     <p>Seguí con el <a href="../bases-de-datos/">módulo 8: bases de datos</a>, o volvé al <a href="../ec2/">módulo 6</a>.</p>
 
     <footer>
         Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
         Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
-        Última revisión: 14/12/2026.
+        Última revisión: 16/12/2026.
     </footer>
 </main>
 </body>

@@ -128,8 +128,19 @@
         <li><strong>Capacidad:</strong> bajo demanda (pagás por pedido) o aprovisionada (reservás lecturas y escrituras por
             segundo, con opción de Auto Scaling).</li>
         <li><strong>Tablas globales:</strong> la misma tabla replicada en varias regiones, para usuarios de todo el mundo.</li>
-        <li>Buscar por la clave (<em>query</em>) es rápido; recorrer toda la tabla (<em>scan</em>) es lento y caro.</li>
     </ul>
+    <p>Jerarquía: <strong>tabla → elementos → atributos</strong>. El atributo es la unidad básica: un nombre y un valor.</p>
+    <table>
+        <tr><th>Operación</th><th>Qué hace</th><th>Cuándo</th></tr>
+        <tr><td><strong>GetItem</strong></td><td>Trae un elemento por su clave primaria completa</td><td>Sabés exactamente cuál querés</td></tr>
+        <tr><td><strong>Query</strong></td><td>Busca por clave de partición (y opcionalmente filtra por la de ordenación), en la tabla o en un índice</td><td>Búsqueda eficiente</td></tr>
+        <tr><td><strong>Scan</strong></td><td>Recorre <strong>toda</strong> la tabla y filtra por cualquier atributo</td><td>Último recurso: lento y consume mucha capacidad</td></tr>
+        <tr><td><strong>PutItem</strong></td><td>Escribe o reemplaza un elemento</td><td>Escritura, no búsqueda</td></tr>
+    </table>
+    <div class="caja examen">
+        <p>"Buscar <strong>por un atributo que no es la clave</strong>": funciona con Scan, pero la respuesta eficiente es
+        crear un <strong>índice secundario global</strong> (GSI) sobre ese atributo y usar Query.</p>
+    </div>
 
     <!-- ============================================================ -->
     <h2 id="redshift">4. Amazon Redshift</h2>
@@ -142,7 +153,9 @@
         <tr><td>Guarda los datos</td><td>Por filas</td><td>Por columnas (más rápido para sumar y promediar)</td></tr>
     </table>
     <div class="caja examen">
-        <p>"Análisis", "inteligencia de negocios", "data warehouse", "petabytes" → <strong>Redshift</strong>.</p>
+        <p>"Análisis", "inteligencia de negocios", "data warehouse", "petabytes" → <strong>Redshift</strong>. Usa SQL
+        estándar y se conecta a las herramientas de BI que ya tenés por JDBC u ODBC. No es para transacciones ni para
+        consultas de baja latencia de una aplicación.</p>
     </div>
 
     <!-- ============================================================ -->
@@ -165,7 +178,20 @@
         <tr><td>Clave–valor, millones de pedidos por segundo, milisegundos, sin servidor</td><td>DynamoDB</td></tr>
         <tr><td>Análisis de datos históricos, reportes de BI</td><td>Redshift</td></tr>
         <tr><td>Tengo que controlar el sistema operativo del servidor de base de datos</td><td>Base instalada en EC2</td></tr>
+        <tr><td>Acelerar lecturas repetidas con una caché en memoria (Redis o Memcached)</td><td>ElastiCache (no es la base principal)</td></tr>
     </table>
+    <p>Los criterios que propone el módulo para decidir:</p>
+    <ul>
+        <li><strong>Volumen de datos:</strong> volúmenes enormes piden opciones distribuidas, como DynamoDB o Redshift.</li>
+        <li><strong>Período de acceso:</strong> lo del día a día, a una base transaccional; lo histórico que casi no se
+            consulta puede ir a S3 Glacier.</li>
+        <li><strong>Frecuencia de consultas:</strong> muchas consultas chicas con baja latencia → DynamoDB o Aurora;
+            pocas consultas pesadas de análisis → Redshift.</li>
+        <li><strong>Alta disponibilidad:</strong> RDS Multi-AZ, Aurora y DynamoDB la dan administrada.</li>
+    </ul>
+    <p>No hay que elegir una sola: una tienda puede usar RDS para las ventas, DynamoDB para las sesiones de los usuarios
+    y Redshift para los reportes. Al revés, RDS no conviene para millones de GET y PUT simples por clave: escala sobre
+    todo en vertical, y ahí DynamoDB es más simple y más barato.</p>
 
     <!-- ============================================================ -->
     <h2 id="lab">7. Laboratorio 5: qué mirar</h2>
@@ -239,13 +265,23 @@
         <div class="opciones"><button>Instalar el motor en una instancia EC2</button><button>Amazon RDS</button><button>Amazon Aurora</button></div>
         <p class="explicacion">En RDS y Aurora no tenés acceso al sistema operativo. Si lo necesitás, la base va en EC2, con todo el mantenimiento a tu cargo.</p>
     </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">11. En una tabla de DynamoDB, la clave es <code>dni</code> y hay que buscar seguido por <code>email</code>. ¿Qué es lo más eficiente?</p>
+        <div class="opciones"><button>Usar GetItem con el email</button><button>Hacer un Scan filtrando por email</button><button>Crear un índice secundario global sobre email y usar Query</button></div>
+        <p class="explicacion">GetItem solo sirve con la clave primaria. Scan funciona, pero recorre toda la tabla. El índice secundario global permite consultar por email con Query.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">12. Una tienda en línea con cientos de miles de usuarios a la vez necesita guardar el estado de sesión de cada uno, con latencia mínima. ¿Qué base usa?</p>
+        <div class="opciones"><button>Amazon DynamoDB</button><button>Amazon Redshift</button><button>Amazon RDS con una sola instancia</button></div>
+        <p class="explicacion">Acceso por clave, muchísimo volumen y milisegundos: es el caso típico de DynamoDB. Redshift es para análisis.</p>
+    </div>
 
     <p>Seguí con el <a href="../arquitectura/">módulo 9: arquitectura</a>, o volvé al <a href="../almacenamiento/">módulo 7</a>.</p>
 
     <footer>
         Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.
         Escritos por el profesor Pablo Pedernera como complemento del curso; no son material oficial de AWS.
-        Última revisión: 14/12/2026.
+        Última revisión: 16/12/2026.
     </footer>
 </main>
 </body>
