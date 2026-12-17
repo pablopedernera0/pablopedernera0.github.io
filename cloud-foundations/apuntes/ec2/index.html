@@ -138,6 +138,9 @@
         "<strong>Carga estable por años</strong>" → reservadas o Savings Plans. "<strong>Licencias por socket o núcleo
         físico</strong>" → host dedicado. "<strong>No sé cuánto voy a usar</strong>" → bajo demanda.
         "<strong>No compartir hardware con otros clientes</strong>" → instancias dedicadas.</p>
+        <p>Caso típico de spot: trabajos de procesamiento que se toman de una <strong>cola de Amazon SQS</strong>. Si AWS
+        interrumpe la instancia, el mensaje vuelve a la cola y otra instancia lo retoma: no se pierde nada y es lo más
+        barato.</p>
     </div>
     <p><strong>Regla práctica:</strong> lo constante se reserva; lo variable o temporal va bajo demanda. Y se pueden
     combinar. Ejemplo típico: una aplicación usa 4 instancias todo el año y 12 el último día de cada mes. Lo más

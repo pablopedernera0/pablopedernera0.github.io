@@ -167,6 +167,15 @@
         <p>"<strong>TAM</strong> (gerente técnico de cuenta) asignado" → Enterprise. "El plan más económico con
         <strong>todas</strong> las verificaciones de Trusted Advisor y soporte 24/7" → Business.</p>
     </div>
+    <div class="caja trampa">
+        <ul>
+            <li><strong>Basic viene incluido en todas las cuentas.</strong> Los demás planes se contratan aparte, para
+                cualquier tipo de cuenta: tanto una de pruebas como una de producción crítica.</li>
+            <li>El <strong>TAM</strong> no está en todos los planes: solo en Enterprise (y en On-Ramp, compartido).</li>
+            <li>El equipo de <strong>Concierge</strong> (Enterprise) atiende <strong>facturación y cuentas</strong>, no
+                problemas técnicos.</li>
+        </ul>
+    </div>
 
     <!-- ============================================================ -->
     <h2 id="m3">6. Módulo 3: infraestructura global</h2>
@@ -175,7 +184,13 @@
         <tr><td><strong>Región</strong></td><td>Una zona geográfica con varias zonas de disponibilidad</td><td>Aisladas entre sí: los datos no salen de una región salvo que lo decidas</td></tr>
         <tr><td><strong>Zona de disponibilidad</strong> (AZ)</td><td>Uno o más centros de datos, con energía y red propias</td><td>Separadas por kilómetros, unidas por enlaces de baja latencia. Una región tiene varias (en general, tres o más)</td></tr>
         <tr><td><strong>Ubicación perimetral</strong> (<em>edge location</em>)</td><td>Un punto de presencia cerca de los usuarios</td><td>Las usan CloudFront y Route 53. Hay muchas más que regiones</td></tr>
+        <tr><td><strong>Caché perimetral regional</strong> (<em>regional edge cache</em>)</td><td>Un caché más grande entre las ubicaciones perimetrales y el origen</td><td>Guarda lo que no es tan pedido como para quedarse en cada ubicación perimetral. Hay <strong>menos</strong> cachés regionales que ubicaciones perimetrales</td></tr>
     </table>
+    <div class="caja examen">
+        <p>"Entregar contenido con <strong>menor latencia</strong>" → <strong>CloudFront</strong>, que usa las ubicaciones
+        perimetrales y los cachés perimetrales regionales. Cuidado con las cantidades: hay cientos de ubicaciones
+        perimetrales, no "dos o tres por región".</p>
+    </div>
     <h3>Cómo elegir una región</h3>
     <ol>
         <li><strong>Leyes y normas</strong> sobre dónde deben estar los datos (gobernanza de datos). Suele ser lo primero.</li>

@@ -90,6 +90,9 @@
     <div class="caja examen">
         <p>"Ruteo por <strong>ruta de la URL</strong> o por host", "microservicios HTTP" → ALB. "<strong>TCP/UDP</strong>,
         rendimiento extremo, IP estática" → NLB.</p>
+        <p>Si preguntan <strong>qué se configura en el balanceador para que acepte tráfico</strong>, la respuesta es el
+        <strong>agente de escucha</strong>. El puerto es un dato del agente de escucha, y las instancias son el destino, no la
+        entrada.</p>
     </div>
 
     <!-- ============================================================ -->
@@ -151,6 +154,35 @@
     <div class="caja examen">
         <p>Auto Scaling + balanceador + varias AZ es la respuesta clásica para "<strong>alta disponibilidad y
         elasticidad</strong>". Si una instancia no pasa la comprobación de estado, el grupo la termina y lanza otra.</p>
+        <p>"<strong>Escalar según la demanda</strong>" (elegí dos) → <strong>EC2 Auto Scaling</strong> y <strong>Elastic Load
+        Balancing</strong>. El balanceador no agrega instancias, pero hace que las nuevas reciban tráfico enseguida.
+        Distractores habituales: las <strong>zonas de disponibilidad</strong> (dan redundancia, no capacidad),
+        <strong>CloudFormation</strong> (crea infraestructura desde plantillas, no escala) y <strong>AWS Config</strong>
+        (registra configuraciones).</p>
+    </div>
+    <h3>Qué va en la plantilla y qué va en el grupo</h3>
+    <p>Las evaluaciones preguntan mucho esta separación. Pensalo así: la plantilla describe <strong>una</strong> instancia;
+    el grupo, el <strong>conjunto</strong>.</p>
+    <table>
+        <tr><th>Plantilla de lanzamiento</th><th>Grupo de Auto Scaling</th></tr>
+        <tr><td>AMI<br>Tipo de instancia<br>Par de claves y grupo de seguridad<br>Volúmenes EBS (la asignación de
+            dispositivos de bloques)<br>Datos de usuario</td>
+            <td>VPC y subredes (en qué AZ)<br>Mínimo, deseado y máximo<br>Balanceador o grupo de destino asociado<br>Comprobaciones
+            de estado<br>Políticas de escalado</td></tr>
+    </table>
+    <div class="caja trampa">
+        <ul>
+            <li>El curso a veces dice <strong>configuración de lanzamiento</strong> (<em>launch configuration</em>): es la
+                versión vieja de la plantilla de lanzamiento. Para estas preguntas, valen lo mismo.</li>
+            <li>Auto Scaling <strong>no manda notificaciones por sí mismo</strong>: puede avisar cada vez que agrega o quita
+                una instancia publicando en un tema de <strong>Amazon SNS</strong>.</li>
+            <li>Escala de <strong>varias formas</strong>: dinámica, programada y predictiva. Si una opción dice "solo admite
+                escalado dinámico", es falsa.</li>
+            <li><strong>EC2 Auto Scaling</strong> y <strong>AWS Auto Scaling</strong> no son lo mismo. EC2 Auto Scaling
+                maneja grupos de instancias. AWS Auto Scaling es más amplio: escala también otros servicios, como las
+                <strong>tablas e índices de DynamoDB</strong>, las <strong>réplicas de Aurora</strong> y los servicios de
+                ECS. Se pueden usar juntos.</li>
+        </ul>
     </div>
 
     <!-- ============================================================ -->
@@ -226,9 +258,24 @@
         <div class="opciones"><button>Balanceador + grupo de Auto Scaling en varias AZ</button><button>Una instancia grande con IP elástica</button><button>Dos instancias en la misma subred</button></div>
         <p class="explicacion">Varias AZ toleran la caída de una zona; Auto Scaling ajusta la cantidad y reemplaza fallas; el balanceador reparte entre las sanas.</p>
     </div>
+    <div class="ejercicio" data-correcta="1">
+        <p class="consigna">11. ¿Dónde se indica en qué subredes se lanzan las instancias nuevas?</p>
+        <div class="opciones"><button>En la plantilla de lanzamiento</button><button>En el grupo de Auto Scaling</button><button>En la AMI</button></div>
+        <p class="explicacion">La plantilla describe cada instancia (AMI, tipo, volúmenes EBS). Dónde y cuántas, con VPC, subredes, mínimo y máximo, lo define el grupo.</p>
+    </div>
+    <div class="ejercicio" data-correcta="2">
+        <p class="consigna">12. Querés que una tabla de DynamoDB ajuste su capacidad sola según el uso. ¿Qué servicio lo hace?</p>
+        <div class="opciones"><button>EC2 Auto Scaling</button><button>Elastic Load Balancing</button><button>AWS Auto Scaling</button></div>
+        <p class="explicacion">EC2 Auto Scaling solo maneja instancias. AWS Auto Scaling abarca otros servicios: DynamoDB, réplicas de Aurora, ECS.</p>
+    </div>
+    <div class="ejercicio" data-correcta="0">
+        <p class="consigna">13. Querés un mail cada vez que el grupo de Auto Scaling agrega una instancia. ¿Cómo?</p>
+        <div class="opciones"><button>Configurando una notificación del grupo hacia un tema de Amazon SNS</button><button>Auto Scaling manda el mail solo, sin configurar nada</button><button>Con AWS CloudFormation</button></div>
+        <p class="explicacion">Auto Scaling avisa sus eventos publicando en SNS, y SNS manda el mail. Es la misma cadena que con las alarmas de CloudWatch.</p>
+    </div>
 
     <p>Volvé al <a href="../">índice de apuntes</a> o al <a href="../arquitectura/">módulo 9</a>. Y después, a la evaluación
-    final del curso: con el 70 % se libera la insignia.</p>
+    final del curso: con el 70 % se habilita la insignia, en el momento.</p>
 
     <footer>
         Apuntes de refuerzo para la cursada de AWS Academy Cloud Foundations del Terciario Urquiza, verano 2026–2027.

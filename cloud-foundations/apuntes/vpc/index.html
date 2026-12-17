@@ -80,6 +80,11 @@
         <tr><td><strong>VPC</strong></td><td>Una <strong>región</strong> (abarca todas sus zonas de disponibilidad)</td><td>Para estar en dos regiones hacen falta dos VPC</td></tr>
         <tr><td><strong>Subred</strong></td><td>Una sola <strong>zona de disponibilidad</strong> (AZ)</td><td>Para alta disponibilidad, subredes en al menos dos AZ</td></tr>
     </table>
+    <div class="caja trampa">
+        <p>El <strong>rango CIDR principal</strong> de una VPC <strong>no se puede cambiar</strong> después de crearla: solo se
+        le pueden agregar bloques secundarios. Y el aislamiento de una VPC es <strong>lógico</strong>, no físico: comparte el
+        hardware de AWS con otras cuentas.</p>
+    </div>
     <p>Lo que hace "pública" o "privada" a una subred <strong>no es una casilla</strong>: es su <strong>tabla de rutas</strong>.</p>
     <ul>
         <li><strong>Subred pública:</strong> su tabla de rutas manda <code>0.0.0.0/0</code> (todo lo que no es local) a una
@@ -185,6 +190,9 @@ Grupo "base"  entrada: TCP 3306      desde el grupo "web" (solo los servidores w
         <p>"<strong>Con estado</strong>" → grupo de seguridad. "<strong>Bloquear una IP puntual</strong>" o
         "<strong>regla de denegación</strong>" → ACL de red, porque los grupos de seguridad no tienen reglas de denegar.
         "<strong>Nivel de subred</strong>" → ACL de red.</p>
+        <p>Los grupos de seguridad también filtran la <strong>salida</strong>: un uso válido es que una instancia solo pueda
+        conectarse a un servidor de base de datos puntual (una regla de salida hacia el grupo "base"). Lo que no hacen es
+        asociarse a una subred: van en la instancia.</p>
     </div>
 
     <!-- ============================================================ -->
