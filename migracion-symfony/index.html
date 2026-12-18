@@ -197,6 +197,7 @@ qué partes acelera la IA y cuáles siguen dependiendo de personas.</p>
 <ul>
 <li>Conviene conocer Symfony y Doctrine a nivel básico (entidades, repositorios, servicios, controladores) y algo de Java para leer el código viejo.</li>
 <li>Es la continuación de <a href="../debezium-cdc/">Debezium: capturar los cambios de una base de datos</a>, que resuelve la sincronización de datos. Acá el foco es <strong>el código</strong>.</li>
+<li><strong>Para practicarlo</strong>: el <a href="https://killercoda.com/pablop22/scenario/migracion-symfony">escenario de Killercoda</a> levanta un sistema viejo y su reemplazo en Symfony sobre la misma base, con nginx adelante, y recorre la arqueología, los tests de caracterización, la especificación y el pase de tráfico.</li>
 <li>El ejemplo es chico a propósito: un módulo de <strong>inscripciones a materias</strong>. Los nombres de tablas y archivos son inventados.</li>
 </ul>
 
@@ -847,6 +848,14 @@ migrar el login primero.</li>
 generaban de noche, mails que mandaba un job. Revisar <code>user_scheduler_jobs</code> y el crontab de la VM.</li>
 <li><strong>Errores que ya son costumbre</strong> (como D1): se deciden con quienes usan el sistema, nunca
 en silencio.</li>
+</ul>
+
+<h2 id="practica">Práctica en Killercoda</h2>
+<p>El <a href="https://killercoda.com/pablop22/scenario/migracion-symfony">escenario <em>Migrar un sistema viejo a Symfony sin apagarlo</em></a> pone en marcha este mismo módulo de inscripciones, en el navegador y sin instalar nada:</p>
+<ul>
+<li>Un sistema viejo en Java y su reemplazo en Symfony 8.2, <strong>sobre la misma base</strong> (fase A), con nginx adelante.</li>
+<li>El trigger escondido, la cadena vacía que Oracle guarda como NULL (simulada: en Killercoda no entra un Oracle) y el error del cupo.</li>
+<li>Los tests de caracterización corriendo contra los dos sistemas, y el pase de <code>/inscripciones</code> a Symfony con una línea de nginx, con vuelta atrás.</li>
 </ul>
 
 <h2 id="para-pensar">Para pensar</h2>

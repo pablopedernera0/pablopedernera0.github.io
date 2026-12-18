@@ -201,6 +201,7 @@ una terminal y <code>curl</code>.</li>
 <li>Recursos: unos <strong>4 GB de RAM libres</strong> y <strong>2 GB de disco</strong> para las imágenes.
 La primera vez, la descarga tarda unos minutos.</li>
 <li>Conviene haber visto SQL básico, Docker Compose y qué es una API REST.</li>
+<li><strong>Sin Docker en tu PC</strong>, la misma práctica está en Killercoda, en el navegador y ya preparada: <a href="https://killercoda.com/pablop22/scenario/debezium-cdc">escenario Debezium en Killercoda</a>. Agrega dos pasos: qué pasa cuando se cae una pieza y cuando cambia la estructura de una tabla.</li>
 <li>Cada paso de la práctica termina con un <strong>✔ Verificación</strong>. Si no te da lo esperado,
 andá a <a href="#problemas-comunes">Problemas comunes</a>.</li>
 </ul>
@@ -323,6 +324,9 @@ aplana el evento y deja solo <code>after</code>.</p>
 </table>
 
 <h2 id="practica">Práctica: de MySQL a MongoDB sin tocar la aplicación</h2>
+<blockquote>
+<p>¿Preferís hacerla en el navegador, sin instalar nada? Está como <a href="https://killercoda.com/pablop22/scenario/debezium-cdc">escenario de Killercoda</a>, con verificaciones en cada paso.</p>
+</blockquote>
 <p>Escenario: una tienda tiene sus <code>clientes</code> en MySQL (el "sistema legado") y quiere
 pasarse a MongoDB. Vamos a armar una tubería que copie lo que ya existe y después mantenga
 Mongo al día con cada cambio, <strong>sin modificar una línea de la aplicación</strong>.</p>
