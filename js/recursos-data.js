@@ -40,6 +40,15 @@ const DIAS_NUEVO = 14;
 //   archivado       true/false: fuerza ir o no ir al Archivo, sin mirar la fecha
 const RECURSOS = [
     {
+        titulo: "Debezium: capturar los cambios de una base de datos",
+        materias: ["desarrollo"],
+        tipo: "guia",
+        carpeta: "debezium-cdc",
+        icono: "🔁",
+        descripcion: "Qué es CDC (Change Data Capture) y cómo lo resuelve Debezium: leer el binlog de MySQL y convertir cada cambio en un evento. Práctica con Docker que arma una tubería MySQL → Kafka → MongoDB sin tocar la aplicación, usos reales (migrar sin apagar, outbox, auditoría) y el caso de un sistema legado en Oracle.",
+        fecha: "2026-12-18"
+    },
+    {
         titulo: "Cloud Foundations: apuntes de refuerzo",
         materias: ["infraestructura", "desarrollo", "redes"],
         tipo: "guia",

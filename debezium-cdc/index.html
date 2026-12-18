@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Debezium: capturar cambios de una base de datos (CDC)</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { background: #0b1416; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0b1416, #12262a) fixed;
+            color: #e8edf2;
+            line-height: 1.65;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 2.5rem;
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* Índice lateral */
+        nav.toc {
+            position: sticky;
+            top: 1.5rem;
+            align-self: start;
+            max-height: calc(100vh - 3rem);
+            overflow-y: auto;
+            font-size: 0.9rem;
+            border-left: 2px solid rgba(45, 212, 191, 0.35);
+            padding-left: 1rem;
+        }
+        nav.toc .toc-title {
+            color: #2dd4bf;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.8rem;
+            margin-bottom: 0.6rem;
+        }
+        nav.toc a {
+            display: block;
+            color: #b8c4d0;
+            text-decoration: none;
+            padding: 0.2rem 0;
+        }
+        nav.toc a:hover, nav.toc a.active { color: #2dd4bf; }
+
+        main { min-width: 0; }
+
+        .eyebrow {
+            display: inline-block;
+            background: rgba(45, 212, 191, 0.15);
+            border: 1px solid #2dd4bf;
+            color: #2dd4bf;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            line-height: 1.2;
+            color: #2dd4bf;
+            margin-bottom: 0.8rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        h2 {
+            font-size: 1.6rem;
+            color: #2dd4bf;
+            margin: 2.8rem 0 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            scroll-margin-top: 1rem;
+        }
+        h3 { font-size: 1.2rem; color: #7dd3fc; margin: 1.5rem 0 0.6rem; }
+
+        p, ul, ol, table, pre, blockquote { margin-bottom: 1rem; }
+        ul, ol { padding-left: 1.5rem; }
+        li { margin-bottom: 0.4rem; }
+        li > ul, li > ol, li > pre { margin-top: 0.5rem; }
+        strong { color: #fff; }
+        a { color: #7dd3fc; }
+        hr { border: none; }
+
+        code {
+            font-family: Consolas, 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #a7f3d0;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        pre {
+            position: relative;
+            background: #0d1117;
+            border: 1px solid rgba(45, 212, 191, 0.3);
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+        }
+        pre code {
+            background: none;
+            color: #c9f2c7;
+            padding: 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(45, 212, 191, 0.15);
+            border: 1px solid #2dd4bf;
+            color: #2dd4bf;
+            border-radius: 6px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background: rgba(45, 212, 191, 0.3); }
+
+        blockquote {
+            background: rgba(125, 211, 252, 0.08);
+            border-left: 4px solid #7dd3fc;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+        blockquote p:last-child { margin-bottom: 0; }
+
+        .check {
+            background: rgba(74, 222, 128, 0.1);
+            border-left: 4px solid #4ade80;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            display: block;
+            overflow-x: auto;
+        }
+        th, td {
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 0.5rem 0.8rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: rgba(45, 212, 191, 0.18); color: #5eead4; }
+        tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            nav.toc { display: none; }
+            h1 { font-size: 1.9rem; }
+        }
+        pre.diagrama { border-style: dashed; }
+        pre.diagrama code { color: #e8edf2; }
+        .aviso {
+            background: rgba(251, 191, 36, 0.1);
+            border-left: 4px solid #fbbf24;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+        .aviso p:last-child { margin-bottom: 0; }
+        .fuente { font-size: 0.85rem; color: #8b9aa8; }
+    </style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Índice"><div class="toc-title">En este apunte</div></nav>
+<main>
+<span class="eyebrow">Apunte · Bases de datos e integración</span>
+<h1 id="debezium">Debezium: capturar los cambios de una base de datos</h1>
+<p><strong>Autor:</strong> Pablo Pedernera · <strong>Nivel:</strong> intermedio · <strong>Tiempo estimado:</strong> 30 minutos de lectura y 45 de práctica</p>
+<blockquote>
+<p>Este apunte cuenta qué es <strong>CDC</strong> (<em>Change Data Capture</em>, captura de cambios),
+cómo lo resuelve <a href="https://debezium.io/">Debezium</a> y para qué sirve en la vida real:
+migrar un sistema viejo sin apagarlo, mantener sincronizadas dos bases distintas o avisarle
+a otro sistema cada vez que algo cambia. La práctica arma en tu PC, con Docker, una tubería
+completa <strong>MySQL → Kafka → MongoDB</strong>.</p>
+</blockquote>
+
+<h2 id="antes-de-empezar">Antes de empezar</h2>
+<ul>
+<li>Para leer, no hace falta nada. Para la <a href="#practica">práctica</a>: una PC con
+<strong>Docker y Docker Compose</strong> (Docker Desktop en Windows o Mac, Docker Engine en Linux),
+una terminal y <code>curl</code>.</li>
+<li>Recursos: unos <strong>4 GB de RAM libres</strong> y <strong>2 GB de disco</strong> para las imágenes.
+La primera vez, la descarga tarda unos minutos.</li>
+<li>Conviene haber visto SQL básico, Docker Compose y qué es una API REST.</li>
+<li>Cada paso de la práctica termina con un <strong>✔ Verificación</strong>. Si no te da lo esperado,
+andá a <a href="#problemas-comunes">Problemas comunes</a>.</li>
+</ul>
+
+<h2 id="el-problema">El problema: escribir en dos lugares</h2>
+<p>Muchas veces el mismo dato tiene que llegar a <strong>dos lugares</strong>:</p>
+<ul>
+<li>Estás migrando de MySQL a MongoDB (o de Oracle a MySQL) y durante un tiempo conviven las dos bases.</li>
+<li>Cuando se registra un pedido, otro sistema (facturación, logística, un buscador) se tiene que enterar.</li>
+<li>Querés una copia de los datos para reportes sin cargar la base de producción.</li>
+</ul>
+<p>La solución obvia es la <strong>escritura doble</strong>: el código guarda en la base y después
+llama a la otra base o al otro sistema. Tiene un problema de fondo:</p>
+<pre class="diagrama"><code>guardar en MySQL   ✔
+llamar al otro     ✘  (se cayó, tardó, timeout)
+→ ¿rollback? ¿reintento? ¿y si el otro sí lo guardó pero no contestó?</code></pre>
+<p>No hay forma simple de que las dos escrituras salgan bien o mal <strong>juntas</strong>. Tarde o
+temprano los dos lados quedan distintos. Además hay que tocar <strong>cada lugar del código</strong>
+que escribe, y en un sistema heredado a veces no se puede (o nadie se anima).</p>
+
+<h3>La idea de CDC</h3>
+<p>Toda base de datos seria ya lleva un registro de <strong>cada cambio confirmado</strong>, en orden,
+para recuperarse de caídas y para replicar: el <em>binlog</em> en MySQL, el <em>WAL</em> en PostgreSQL,
+los <em>redo logs</em> en Oracle, el <em>oplog</em> en MongoDB.</p>
+<p><strong>CDC</strong> consiste en leer ese registro desde afuera y convertir cada cambio en un
+<strong>evento</strong>: "se insertó esta fila", "esta fila pasó de A a B", "se borró esta otra".
+La aplicación no se entera ni hay que modificarla. Lo que entra al registro es justamente lo que
+se confirmó: si la transacción hizo rollback, no aparece.</p>
+
+<h2 id="como-funciona">Cómo funciona Debezium</h2>
+<p><a href="https://debezium.io/">Debezium</a> es un proyecto de código abierto (licencia Apache 2.0,
+impulsado por Red Hat) que hace exactamente eso: un conjunto de <strong>conectores</strong> que leen
+el registro de cambios de cada motor y publican eventos.</p>
+<pre class="diagrama"><code> Aplicación (no se toca)
+        │ INSERT / UPDATE / DELETE
+        ▼
+ ┌─────────────┐   binlog   ┌─────────────────── Kafka Connect ────────────────────┐
+ │    MySQL    │──────────▶ │ conector de ORIGEN (Debezium MySQL)                  │
+ └─────────────┘            └──────────────────────────┬───────────────────────────┘
+                                                       │ un evento por cambio
+                                                       ▼
+                                   ┌────────── Apache Kafka ──────────┐
+                                   │ tópico  legado.tienda.clientes   │
+                                   └──────┬──────────────┬────────────┘
+                                          ▼              ▼
+                          conector de DESTINO      cualquier otro consumidor
+                          (MongoDB, JDBC, ...)     (facturación, buscador, auditoría)
+                                          ▼
+                                   ┌─────────────┐
+                                   │   MongoDB   │
+                                   └─────────────┘</code></pre>
+
+<h3>Las piezas</h3>
+<table>
+<thead><tr><th>Pieza</th><th>Qué hace</th></tr></thead>
+<tbody>
+<tr><td><strong>Conector de origen</strong></td><td>Se conecta a la base como si fuera una réplica, lee el registro de cambios y produce un evento por fila modificada. Hay para MySQL, MariaDB, PostgreSQL, Oracle, SQL Server, MongoDB, Db2, Informix y otros.</td></tr>
+<tr><td><strong>Apache Kafka</strong></td><td>Guarda los eventos en <strong>tópicos</strong> (uno por tabla), en orden y de forma duradera. Muchos consumidores pueden leer el mismo tópico, cada uno a su ritmo.</td></tr>
+<tr><td><strong>Kafka Connect</strong></td><td>El "servidor" donde corren los conectores. Se administra con una API REST: das de alta un conector mandando un JSON.</td></tr>
+<tr><td><strong>Conector de destino</strong> (<em>sink</em>)</td><td>Lee un tópico y aplica los cambios en otro lado. Debezium trae los suyos: <a href="https://debezium.io/documentation/reference/stable/connectors/jdbc.html">JDBC</a> (cualquier base relacional), <a href="https://debezium.io/documentation/reference/stable/connectors/mongodb-sink.html">MongoDB</a> y Elasticsearch.</td></tr>
+</tbody>
+</table>
+
+<h3>Snapshot y streaming</h3>
+<p>Cuando un conector arranca por primera vez:</p>
+<ol>
+<li><strong>Snapshot</strong>: lee todas las filas que ya existen y emite un evento por cada una
+(operación <code>r</code>, de <em>read</em>). Es el "backfill" de lo histórico, ya resuelto.</li>
+<li><strong>Streaming</strong>: desde la posición exacta del registro donde terminó el snapshot,
+sigue con los cambios nuevos, casi en tiempo real.</li>
+</ol>
+<p>El conector guarda su posición (<em>offset</em>: archivo y posición del binlog). Si se cae o lo
+reiniciás, sigue desde ahí y no pierde cambios.</p>
+
+<h2 id="el-evento">El evento de cambio</h2>
+<p>Este es un evento real, generado en la práctica por
+<code>UPDATE clientes SET ciudad='Rosario' WHERE id=2</code> (recortado):</p>
+<pre><code>{
+  "before": { "id": 2, "nombre": "Bruno Díaz", "email": "bruno@ejemplo.com", "ciudad": "Santa Fe" },
+  "after":  { "id": 2, "nombre": "Bruno Díaz", "email": "bruno@ejemplo.com", "ciudad": "Rosario" },
+  "source": {
+    "version": "3.8.0.Final",
+    "connector": "mysql",
+    "name": "legado",
+    "db": "tienda",
+    "table": "clientes",
+    "snapshot": "false",
+    "file": "mysql-bin.000003",
+    "pos": 393,
+    "ts_ms": 1797591131000
+  },
+  "op": "u",
+  "ts_ms": 1797591131150
+}</code></pre>
+<table>
+<thead><tr><th>Campo</th><th>Qué es</th></tr></thead>
+<tbody>
+<tr><td><code>before</code> / <code>after</code></td><td>La fila antes y después del cambio. En un alta <code>before</code> es <code>null</code>; en una baja, <code>after</code> es <code>null</code>.</td></tr>
+<tr><td><code>op</code></td><td><code>c</code> = create (INSERT) · <code>u</code> = update · <code>d</code> = delete · <code>r</code> = read (fila leída en el snapshot) · <code>t</code> = truncate.</td></tr>
+<tr><td><code>source</code></td><td>De dónde salió: base, tabla, posición en el binlog, si era parte del snapshot, cuándo ocurrió en la base.</td></tr>
+<tr><td><code>ts_ms</code></td><td>Cuándo lo procesó Debezium. Restado de <code>source.ts_ms</code>, te da la demora.</td></tr>
+</tbody>
+</table>
+<p>Cada evento tiene además una <strong>clave</strong>: la clave primaria de la fila (<code>{"id": 2}</code>).
+Kafka garantiza el orden <strong>por clave</strong>: todos los cambios de un mismo cliente llegan en el
+orden en que ocurrieron. Después de un borrado, Debezium manda también un evento con valor
+<code>null</code> (<em>tombstone</em>) para que Kafka pueda olvidar esa clave.</p>
+<p>Si el destino solo quiere "la fila como quedó", el transformador
+<a href="https://debezium.io/documentation/reference/stable/transformations/event-flattening.html">ExtractNewRecordState</a>
+aplana el evento y deja solo <code>after</code>.</p>
+
+<h2 id="formas-de-correrlo">Tres formas de correrlo</h2>
+<table>
+<thead><tr><th>Modo</th><th>Cómo es</th><th>Cuándo conviene</th></tr></thead>
+<tbody>
+<tr><td><strong>Kafka Connect</strong></td><td>Conectores dentro de un cluster de Kafka Connect, eventos en Kafka.</td><td>Lo más común en producción: muchos consumidores, retención, escala. Es el que usa la práctica.</td></tr>
+<tr><td><a href="https://debezium.io/documentation/reference/stable/operations/debezium-server.html"><strong>Debezium Server</strong></a></td><td>Un proceso solo, sin Kafka, que manda los eventos a otro sistema de mensajería: Redis Streams, RabbitMQ, NATS, Pulsar, Amazon Kinesis, Google Pub/Sub, HTTP…</td><td>Cuando ya usás otra cola o no querés mantener Kafka.</td></tr>
+<tr><td><a href="https://debezium.io/documentation/reference/stable/development/engine.html"><strong>Debezium Engine</strong></a></td><td>Una biblioteca Java dentro de tu propia aplicación.</td><td>Casos chicos o muy a medida, en el mundo Java.</td></tr>
+</tbody>
+</table>
+
+<h2 id="practica">Práctica: de MySQL a MongoDB sin tocar la aplicación</h2>
+<p>Escenario: una tienda tiene sus <code>clientes</code> en MySQL (el "sistema legado") y quiere
+pasarse a MongoDB. Vamos a armar una tubería que copie lo que ya existe y después mantenga
+Mongo al día con cada cambio, <strong>sin modificar una línea de la aplicación</strong>.</p>
+<p>Servicios: <strong>MySQL 8.4</strong>, <strong>Kafka 4.1</strong> (en modo KRaft, sin ZooKeeper),
+<strong>Debezium 3.8</strong> sobre Kafka Connect y <strong>MongoDB 8.0</strong>. Probado el 18/12/2026.</p>
+
+<h3 id="paso-1">Paso 1: los archivos</h3>
+<p>Creá una carpeta <code>lab-debezium</code> con esta estructura:</p>
+<pre class="diagrama"><code>lab-debezium/
+├── compose.yaml
+├── mysql-init/
+│   └── 01-tienda.sql
+├── mysql-origen.json
+└── mongo-destino.json</code></pre>
+
+<p><code>compose.yaml</code>:</p>
+<pre><code># Laboratorio Debezium: MySQL -&gt; Kafka -&gt; MongoDB
+# restart "no": nada arranca solo al prender la PC.
+services:
+  mysql:
+    image: mysql:8.4
+    restart: "no"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: tienda
+    # binlog en formato ROW: es lo que lee Debezium (en MySQL 8 ya viene así)
+    command: ["--server-id=1", "--log-bin=mysql-bin", "--binlog-format=ROW"]
+    volumes:
+      - ./mysql-init:/docker-entrypoint-initdb.d:ro
+
+  kafka:
+    image: apache/kafka:4.1.0
+    restart: "no"
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: INTERNA://:29092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: INTERNA://kafka:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNA:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNA
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+
+  connect:
+    image: quay.io/debezium/connect:3.8.0.Final
+    restart: "no"
+    depends_on: [kafka, mysql, mongo]
+    environment:
+      BOOTSTRAP_SERVERS: kafka:29092
+      GROUP_ID: lab-connect
+      CONFIG_STORAGE_TOPIC: connect_configs
+      OFFSET_STORAGE_TOPIC: connect_offsets
+      STATUS_STORAGE_TOPIC: connect_statuses
+    ports: ["8083:8083"]   # API REST de Kafka Connect
+
+  mongo:
+    image: mongo:8.0
+    restart: "no"
+    # replica set de un solo nodo, como se usa en producción;
+    # el healthcheck lo inicializa la primera vez
+    command: ["--replSet", "rs0", "--bind_ip_all"]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { rs.initiate({_id:'rs0', members:[{_id:0, host:'mongo:27017'}]}).ok }"]
+      interval: 5s
+      retries: 20</code></pre>
+
+<p><code>mysql-init/01-tienda.sql</code> (MySQL lo ejecuta la primera vez que arranca):</p>
+<pre><code>-- Que el cliente hable UTF-8 (si no, los acentos se guardan mal)
+SET NAMES utf8mb4;
+
+-- Usuario con los permisos mínimos que pide Debezium para leer el binlog
+CREATE USER 'debezium'@'%' IDENTIFIED BY 'dbz';
+GRANT SELECT, RELOAD, SHOW DATABASES, REPLICATION SLAVE, REPLICATION CLIENT ON *.* TO 'debezium'@'%';
+
+USE tienda;
+CREATE TABLE clientes (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  nombre VARCHAR(100) NOT NULL,
+  email VARCHAR(150) NOT NULL UNIQUE,
+  ciudad VARCHAR(80)
+);
+INSERT INTO clientes (nombre, email, ciudad) VALUES
+  ('Ana Gómez', 'ana@ejemplo.com', 'Rosario'),
+  ('Bruno Díaz', 'bruno@ejemplo.com', 'Santa Fe'),
+  ('Carla Ruiz', 'carla@ejemplo.com', 'Funes');</code></pre>
+<p>Los permisos están explicados en la
+<a href="https://debezium.io/documentation/reference/stable/connectors/mysql.html#mysql-required-permissions">documentación del conector de MySQL</a>.
+En un sistema real, la contraseña no va en un archivo del repo.</p>
+
+<h3 id="paso-2">Paso 2: levantar todo</h3>
+<p>Desde la carpeta <code>lab-debezium</code>:</p>
+<pre><code>docker compose up -d
+docker compose ps</code></pre>
+<p>Kafka Connect tarda entre 20 y 60 segundos en arrancar. Cuando responda, pedile la lista de
+conectores que trae instalados:</p>
+<pre><code>curl -s localhost:8083/connector-plugins | grep -o '"class":"[^"]*"'</code></pre>
+<p>✔ Verificación: <code>docker compose ps</code> muestra los cuatro servicios <code>Up</code> (Mongo además
+<code>healthy</code>), y la lista incluye <code>io.debezium.connector.mysql.MySqlConnector</code> y
+<code>io.debezium.connector.mongodb.MongoDbSinkConnector</code>.</p>
+
+<h3 id="paso-3">Paso 3: el conector de origen (MySQL)</h3>
+<p><code>mysql-origen.json</code>:</p>
+<pre><code>{
+  "name": "mysql-tienda",
+  "config": {
+    "connector.class": "io.debezium.connector.mysql.MySqlConnector",
+    "database.hostname": "mysql",
+    "database.port": "3306",
+    "database.user": "debezium",
+    "database.password": "dbz",
+    "database.server.id": "184054",
+    "topic.prefix": "legado",
+    "database.include.list": "tienda",
+    "schema.history.internal.kafka.bootstrap.servers": "kafka:29092",
+    "schema.history.internal.kafka.topic": "historial-esquema.tienda"
+  }
+}</code></pre>
+<ul>
+<li><code>database.server.id</code>: Debezium se presenta ante MySQL como una réplica más; necesita un id que no use nadie.</li>
+<li><code>topic.prefix</code>: nombre lógico del origen. Los tópicos quedan como <code>&lt;prefijo&gt;.&lt;base&gt;.&lt;tabla&gt;</code>.</li>
+<li><code>schema.history…</code>: tópico donde Debezium guarda los cambios de estructura (DDL), para interpretar bien el binlog aunque la tabla cambie.</li>
+</ul>
+<p>Lo das de alta con un POST a la API de Kafka Connect:</p>
+<pre><code>curl -s -X POST -H "Content-Type: application/json" \
+     --data @mysql-origen.json localhost:8083/connectors
+
+curl -s localhost:8083/connectors/mysql-tienda/status</code></pre>
+<p>✔ Verificación: el estado dice <code>"state":"RUNNING"</code> para el conector y para su tarea (<code>tasks</code>).</p>
+
+<h3 id="paso-4">Paso 4: mirar los eventos en Kafka</h3>
+<p>Listá los tópicos:</p>
+<pre><code>docker compose exec kafka /opt/kafka/bin/kafka-topics.sh \
+     --bootstrap-server kafka:29092 --list</code></pre>
+<p>Aparece <code>legado.tienda.clientes</code>: un tópico por tabla. Leé lo que tiene desde el principio:</p>
+<pre><code>docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+     --bootstrap-server kafka:29092 --topic legado.tienda.clientes \
+     --from-beginning --timeout-ms 10000</code></pre>
+<p>Cada línea es un JSON grande: un bloque <code>schema</code> (la descripción de los campos) y un
+<code>payload</code> (el evento). Si tenés <a href="https://jqlang.org/">jq</a>, mirá solo lo importante:</p>
+<pre><code>docker compose exec kafka /opt/kafka/bin/kafka-console-consumer.sh \
+     --bootstrap-server kafka:29092 --topic legado.tienda.clientes \
+     --from-beginning --timeout-ms 10000 2&gt;/dev/null \
+  | jq -c 'select(.) | .payload | {op, before, after}'</code></pre>
+<p>✔ Verificación: hay tres eventos con <code>"op":"r"</code>, uno por cliente: es el <strong>snapshot</strong>.</p>
+
+<h3 id="paso-5">Paso 5: el conector de destino (MongoDB)</h3>
+<p><code>mongo-destino.json</code>:</p>
+<pre><code>{
+  "name": "mongo-tienda",
+  "config": {
+    "connector.class": "io.debezium.connector.mongodb.MongoDbSinkConnector",
+    "topics": "legado.tienda.clientes",
+    "mongodb.connection.string": "mongodb://mongo:27017/?replicaSet=rs0",
+    "sink.database": "tienda",
+    "collection.name.format": "clientes",
+    "delete.enabled": "true"
+  }
+}</code></pre>
+<ul>
+<li><code>collection.name.format</code>: sin esto, la colección se llamaría como el tópico (<code>legado_tienda_clientes</code>).</li>
+<li><code>delete.enabled</code>: sin esto, los DELETE de MySQL <strong>no</strong> se aplican en Mongo (viene apagado por defecto).</li>
+<li>La clave primaria de MySQL pasa a ser el <code>_id</code> del documento: <code>{ _id: { id: 1 } }</code>.</li>
+</ul>
+<pre><code>curl -s -X POST -H "Content-Type: application/json" \
+     --data @mongo-destino.json localhost:8083/connectors
+
+curl -s localhost:8083/connectors/mongo-tienda/status</code></pre>
+<p>Esperá alrededor de un minuto (ver la nota de abajo) y consultá Mongo:</p>
+<pre><code>docker compose exec mongo mongosh --quiet tienda --eval 'db.clientes.find()'</code></pre>
+<p>✔ Verificación: aparecen Ana, Bruno y Carla, con los acentos bien.</p>
+<div class="aviso">
+<p><strong>¿Por qué tarda?</strong> Los eventos llegan a Kafka en el momento. El conector de
+destino los <strong>junta en lotes</strong> y los escribe cuando confirma su avance, más o menos una
+vez por minuto con la configuración por defecto. En la prueba, un cambio tardó unos 50 segundos
+en verse en Mongo. Para una migración está bien; si necesitás menos demora, se ajusta.</p>
+</div>
+
+<h3 id="paso-6">Paso 6: cambios en vivo</h3>
+<p>Abrí una consola de MySQL. Hacé de cuenta que es la aplicación vieja, que sigue trabajando
+como siempre:</p>
+<pre><code>docker compose exec mysql mysql -uroot -proot --default-character-set=utf8mb4 tienda</code></pre>
+<pre><code>UPDATE clientes SET ciudad = 'Rosario' WHERE id = 2;
+DELETE FROM clientes WHERE id = 3;
+INSERT INTO clientes (nombre, email, ciudad)
+  VALUES ('Diego Paz', 'diego@ejemplo.com', 'Granadero Baigorria');
+exit</code></pre>
+<p>Volvé a correr el consumidor del Paso 4: ahora hay eventos <code>u</code>, <code>d</code> (seguido de un
+<code>null</code>, el <em>tombstone</em>) y <code>c</code>. Después de un minuto, consultá Mongo otra vez.</p>
+<p>✔ Verificación: en Mongo Bruno figura en Rosario, Carla ya no está y Diego apareció. Nadie
+tocó el código de la "aplicación": todo salió del binlog.</p>
+
+<h3 id="paso-7">Paso 7: para seguir explorando</h3>
+<ul>
+<li>Pausá el conector de destino (<code>curl -X PUT localhost:8083/connectors/mongo-tienda/pause</code>),
+hacé cambios en MySQL y reanudalo (<code>…/resume</code>). Los cambios no se pierden: esperaban en Kafka.</li>
+<li>Agregá una columna con <code>ALTER TABLE clientes ADD telefono VARCHAR(30);</code>, cargá un teléfono y
+mirá qué llega a Kafka y a Mongo.</li>
+<li>Escribí un consumidor propio en Python o PHP que lea el tópico y, por ejemplo, mande un mail
+de bienvenida a cada cliente nuevo (<code>op = c</code>).</li>
+</ul>
+
+<h3 id="paso-8">Paso 8: apagar todo</h3>
+<pre><code>docker compose down -v</code></pre>
+<p><code>-v</code> borra también los volúmenes: la próxima vez arranca de cero, con la carga inicial.
+Las imágenes quedan descargadas; si querés liberar el disco, borralas con <code>docker image rm</code>.</p>
+
+<h2 id="usos">Para qué se usa en la vida real</h2>
+<table>
+<thead><tr><th>Uso</th><th>Cómo</th></tr></thead>
+<tbody>
+<tr><td><strong>Migrar sin apagar</strong></td><td>El sistema viejo sigue funcionando; Debezium copia lo histórico (snapshot) y mantiene la base nueva al día. El sistema nuevo se construye al lado y va reemplazando partes del viejo: el patrón <a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig</a>. Cuando todo pasó, se apaga el viejo.</td></tr>
+<tr><td><strong>Outbox: avisar a otros sistemas sin escritura doble</strong></td><td>La aplicación guarda el dato y, <strong>en la misma transacción</strong>, una fila en una tabla <code>outbox</code> con el mensaje para afuera. Debezium lee esa tabla y publica el mensaje. O se guardan las dos cosas o ninguna. Debezium trae un transformador para esto: <a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html">Outbox Event Router</a>. Ver también <a href="https://microservices.io/patterns/data/transactional-outbox.html">el patrón en microservices.io</a>.</td></tr>
+<tr><td><strong>Búsqueda y cachés</strong></td><td>Mantener un índice de Elasticsearch o una caché en Redis sincronizados con la base, sin código extra en cada escritura.</td></tr>
+<tr><td><strong>Reportes y análisis</strong></td><td>Llevar los cambios a un data warehouse o a un lago de datos, sin consultas pesadas sobre producción.</td></tr>
+<tr><td><strong>Auditoría</strong></td><td>Cada evento trae el antes y el después: un historial completo de quién cambió qué y cuándo (el "quién" hay que agregarlo desde la aplicación).</td></tr>
+</tbody>
+</table>
+
+<h2 id="caso-oracle">Caso: un sistema legado en Oracle</h2>
+<p>Un escenario frecuente: un sistema en Java, viejo, con base Oracle, que para que siga andando
+se metió entero en una máquina virtual. Nadie migró los datos ni el código. La meta es llegar a
+MySQL y a una aplicación nueva (por ejemplo, en PHP con Symfony) <strong>sin un "apagón" de un fin de semana</strong>.</p>
+<pre class="diagrama"><code>  VM heredada                                         Sistema nuevo
+ ┌───────────────────┐                              ┌──────────────────┐
+ │ App Java          │                              │ App PHP/Symfony  │
+ │   │               │   Debezium      Kafka        │   │              │
+ │   ▼               │   (Oracle)                   │   ▼              │
+ │ Oracle ── redo ───┼──────────▶ ███ ──▶ JDBC sink ┼─▶ MySQL          │
+ └───────────────────┘                              └──────────────────┘
+       sigue funcionando            se va construyendo y probando</code></pre>
+<ol>
+<li><strong>Puente de datos</strong>: el <a href="https://debezium.io/documentation/reference/stable/connectors/oracle.html">conector de Oracle</a>
+lee los <em>redo logs</em> (con LogMiner, la opción por defecto) y el
+<a href="https://debezium.io/documentation/reference/stable/connectors/jdbc.html">JDBC sink</a> escribe en MySQL.
+MySQL queda como espejo casi en tiempo real.</li>
+<li><strong>Sistema nuevo de a partes</strong>: primero las pantallas de solo lectura (consultas,
+reportes) contra MySQL. Después, módulo por módulo, las que escriben.</li>
+<li><strong>Cambio de dueño</strong>: cuando un módulo nuevo empieza a escribir en MySQL, ese dato
+deja de venir de Oracle. Se puede invertir el sentido del puente para que el sistema viejo
+siga viendo los datos mientras convivan.</li>
+<li><strong>Apagado</strong> de la VM cuando ya no queda nada que dependa de ella.</li>
+</ol>
+<div class="aviso">
+<p><strong>Ojo con la versión de Oracle.</strong> Debezium 3.x se prueba con Oracle 19c y posteriores.
+<strong>Oracle 11g no está soportada</strong> (la documentación dice que intentan no romperla, sin garantía).
+En una VM heredada es muy común encontrar 10g u 11g. En ese caso, la copia inicial se hace por
+lotes con un script (leer por clave primaria, de a miles de filas, y hacer <em>upsert</em> en MySQL),
+y para lo nuevo se usa una columna de "última modificación" o triggers que anoten los cambios.
+También hay que habilitar en Oracle el modo <em>ARCHIVELOG</em> y el <em>supplemental logging</em>, que
+requieren permisos de DBA.</p>
+</div>
+
+<h3>¿Y la inteligencia artificial?</h3>
+<p>Hasta hace poco, este tipo de migración era un trabajo enorme y manual. Hoy los asistentes de
+IA aceleran mucho varias partes:</p>
+<ul>
+<li><strong>Entender el código viejo</strong>: explicar qué hace cada clase, cada consulta y cada procedimiento PL/SQL, y armar el mapa del sistema.</li>
+<li><strong>Traducir</strong> Java a PHP, y el DDL de Oracle a MySQL (<code>NUMBER</code>, <code>VARCHAR2</code>, secuencias, fechas).</li>
+<li><strong>Escribir los scripts</strong> de copia por lotes y de comparación entre las dos bases.</li>
+</ul>
+<p>Lo que <strong>no</strong> resuelve sola es <strong>demostrar que lo nuevo hace lo mismo que lo viejo</strong>.
+Las reglas de negocio suelen estar escondidas en triggers, procedimientos y comportamientos que
+nadie documentó. Por eso, antes de traducir, conviene escribir <strong>tests de caracterización</strong>
+("con esta entrada, el sistema viejo devuelve esta salida") y correrlos contra los dos sistemas.
+Con Debezium además se puede comparar: los mismos eventos llegan a los dos lados y se verifica
+que el resultado coincida.</p>
+
+<h2 id="cuidados">Cuidados y límites</h2>
+<ul>
+<li><strong>Llega "al menos una vez"</strong>: ante una caída, un evento se puede repetir. El destino
+tiene que ser <strong>idempotente</strong>: aplicar dos veces el mismo cambio no debe romper nada. Los
+conectores de destino de Debezium lo son porque hacen <em>upsert</em> por clave.</li>
+<li><strong>Retención del registro</strong>: si el conector está parado más tiempo del que la base guarda
+el binlog (o los redo logs), pierde el hilo y hay que hacer un snapshot nuevo. Configurá la
+retención pensando en la peor caída posible.</li>
+<li><strong>Cambios de estructura</strong>: Debezium registra los DDL, pero agregar, renombrar o
+cambiar el tipo de una columna puede romper al consumidor. Coordiná los cambios de esquema.</li>
+<li><strong>Tablas sin clave primaria</strong>: los eventos salen sin clave, se pierde el orden por fila y el
+destino no sabe qué documento actualizar. Conviene que toda tabla capturada tenga PK.</li>
+<li><strong>No es una migración completa</strong>: copia filas, no el modelo. Pasar de tablas a documentos
+(por ejemplo, embeber los ítems dentro del pedido) requiere una transformación propia: un consumidor
+que lea varios tópicos y arme los documentos.</li>
+<li><strong>Infraestructura</strong>: Kafka y Kafka Connect son piezas más para operar, monitorear y
+asegurar. Para algo chico, evaluá Debezium Server con la cola que ya tengas.</li>
+<li><strong>Permisos</strong>: el usuario de Debezium lee <strong>todos</strong> los cambios de la base. Tratalo
+como un usuario muy privilegiado.</li>
+</ul>
+
+<h2 id="problemas-comunes">Problemas comunes</h2>
+<table>
+<thead><tr><th>Síntoma</th><th>Causa probable y solución</th></tr></thead>
+<tbody>
+<tr><td><code>curl: (7) Failed to connect to localhost port 8083</code></td><td>Kafka Connect todavía está arrancando. Esperá y reintentá; mirá el avance con <code>docker compose logs -f connect</code>.</td></tr>
+<tr><td>El puerto 8083 ya está en uso</td><td>Otro programa lo usa. Cambiá la línea por <code>"18083:8083"</code> y usá <code>localhost:18083</code> en los <code>curl</code>.</td></tr>
+<tr><td>El conector queda en <code>FAILED</code></td><td>Mirá el detalle con <code>curl -s localhost:8083/connectors/mysql-tienda/status</code> (campo <code>trace</code>). Lo más común: usuario o contraseña mal, o falta un permiso.</td></tr>
+<tr><td>Mongo sigue vacío</td><td>Esperá un minuto completo (lotes). Revisá el estado de <code>mongo-tienda</code> y que el nombre del tópico en <code>topics</code> sea exacto.</td></tr>
+<tr><td>Los acentos salen como <code>Ã³</code></td><td>Faltó el <code>SET NAMES utf8mb4;</code> en el script de inicio, o la consola de MySQL se abrió sin <code>--default-character-set=utf8mb4</code>. Corregí y empezá de cero con <code>docker compose down -v</code>.</td></tr>
+<tr><td>Los borrados no llegan a Mongo</td><td>Falta <code>"delete.enabled": "true"</code> en el conector de destino.</td></tr>
+<tr><td>Cambié el script SQL y no pasa nada</td><td>Solo se ejecuta cuando el volumen de MySQL está vacío. <code>docker compose down -v</code> y volvé a levantar.</td></tr>
+<tr><td>Todo anda lento o se cae Kafka</td><td>Falta memoria. Cerrá otros programas o, en Docker Desktop, subí la memoria asignada a 4 GB o más.</td></tr>
+</tbody>
+</table>
+
+<h2 id="para-pensar">Para pensar</h2>
+<ol>
+<li>¿Por qué CDC evita el problema de la escritura doble y el patrón outbox también? ¿En qué se diferencian?</li>
+<li>Un sistema nuevo empieza a escribir en MySQL mientras el viejo sigue escribiendo en Oracle sobre la misma tabla. ¿Qué puede salir mal? ¿Cómo lo evitarías?</li>
+<li>¿Qué pasa si se borra un cliente en MySQL mientras el conector de destino está pausado? ¿Y si Kafka borró los eventos viejos por retención?</li>
+<li>¿En qué casos no hace falta nada de esto y alcanza con un <code>mysqldump</code> y un fin de semana?</li>
+</ol>
+
+<h2 id="enlaces">Enlaces</h2>
+<h3>Debezium</h3>
+<ul>
+<li><a href="https://debezium.io/">Sitio oficial</a> · <a href="https://debezium.io/documentation/reference/stable/">Documentación</a> · <a href="https://debezium.io/releases/">Versiones</a></li>
+<li><a href="https://debezium.io/documentation/reference/stable/tutorial.html">Tutorial oficial</a> (con MySQL)</li>
+<li>Conectores de origen: <a href="https://debezium.io/documentation/reference/stable/connectors/mysql.html">MySQL</a> · <a href="https://debezium.io/documentation/reference/stable/connectors/postgresql.html">PostgreSQL</a> · <a href="https://debezium.io/documentation/reference/stable/connectors/oracle.html">Oracle</a></li>
+<li>Conectores de destino: <a href="https://debezium.io/documentation/reference/stable/connectors/jdbc.html">JDBC</a> · <a href="https://debezium.io/documentation/reference/stable/connectors/mongodb-sink.html">MongoDB</a></li>
+<li>Transformaciones: <a href="https://debezium.io/documentation/reference/stable/transformations/event-flattening.html">aplanar eventos</a> · <a href="https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html">outbox</a></li>
+<li><a href="https://debezium.io/documentation/reference/stable/operations/debezium-server.html">Debezium Server</a> · <a href="https://debezium.io/documentation/reference/stable/development/engine.html">Debezium Engine</a></li>
+<li><a href="https://github.com/debezium/debezium-examples">Ejemplos oficiales en GitHub</a> (outbox, Oracle, Debezium Server y muchos más)</li>
+</ul>
+<h3>Contexto</h3>
+<ul>
+<li><a href="https://kafka.apache.org/documentation/#connect">Kafka Connect</a> (documentación de Apache Kafka)</li>
+<li><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig Application</a>, Martin Fowler</li>
+<li><a href="https://microservices.io/patterns/data/transactional-outbox.html">Transactional Outbox</a>, microservices.io</li>
+</ul>
+<p class="fuente">Versiones probadas el 18/12/2026: Debezium 3.8.0.Final, Kafka 4.1.0, MySQL 8.4, MongoDB 8.0, Docker Compose v2.</p>
+</main>
+</div>
+<script>
+    // Índice lateral a partir de los h2
+    const toc = document.querySelector('nav.toc');
+    const headings = [...document.querySelectorAll('main h2')];
+    headings.forEach(h => {
+        const a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent;
+        toc.appendChild(a);
+    });
+    const links = [...toc.querySelectorAll('a')];
+    window.addEventListener('scroll', () => {
+        let actual = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top < 120) actual = h; });
+        links.forEach(a => a.classList.toggle('active', a.hash === '#' + actual.id));
+    });
+
+    // Los links a otras páginas abren en una pestaña nueva: la guía se ve embebida en
+    // Canvas, y muchos sitios (GitHub, AWS) no se dejan mostrar dentro de un iframe
+    document.querySelectorAll('main a[href]:not([href^="#"])').forEach(a => {
+        a.target = '_blank';
+        a.rel = 'noopener';
+    });
+
+    // Resaltar las verificaciones
+    document.querySelectorAll('main p').forEach(p => {
+        if (p.textContent.trim().startsWith('✔')) p.classList.add('check');
+    });
+
+    // Botón para copiar cada bloque de código
+    document.querySelectorAll('pre:not(.diagrama)').forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copiar';
+        btn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(pre.querySelector('code').innerText);
+                btn.textContent = '¡Copiado!';
+            } catch (e) {
+                btn.textContent = 'Seleccioná y copiá';
+            }
+            setTimeout(() => btn.textContent = 'Copiar', 1500);
+        });
+        pre.appendChild(btn);
+    });
+</script>
+</body>
+</html>
