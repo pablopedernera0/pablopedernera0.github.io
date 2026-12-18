@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Migrar un sistema Java + Oracle a Symfony, con IA</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { background: #110e1a; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #110e1a, #1d1830) fixed;
+            color: #e8edf2;
+            line-height: 1.65;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 2.5rem;
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* Índice lateral */
+        nav.toc {
+            position: sticky;
+            top: 1.5rem;
+            align-self: start;
+            max-height: calc(100vh - 3rem);
+            overflow-y: auto;
+            font-size: 0.9rem;
+            border-left: 2px solid rgba(167, 139, 250, 0.35);
+            padding-left: 1rem;
+        }
+        nav.toc .toc-title {
+            color: #a78bfa;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.8rem;
+            margin-bottom: 0.6rem;
+        }
+        nav.toc a {
+            display: block;
+            color: #b8c4d0;
+            text-decoration: none;
+            padding: 0.2rem 0;
+        }
+        nav.toc a:hover, nav.toc a.active { color: #a78bfa; }
+
+        main { min-width: 0; }
+
+        .eyebrow {
+            display: inline-block;
+            background: rgba(167, 139, 250, 0.15);
+            border: 1px solid #a78bfa;
+            color: #a78bfa;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            line-height: 1.2;
+            color: #a78bfa;
+            margin-bottom: 0.8rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        h2 {
+            font-size: 1.6rem;
+            color: #a78bfa;
+            margin: 2.8rem 0 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            scroll-margin-top: 1rem;
+        }
+        h3 { font-size: 1.2rem; color: #7dd3fc; margin: 1.5rem 0 0.6rem; }
+
+        p, ul, ol, table, pre, blockquote { margin-bottom: 1rem; }
+        ul, ol { padding-left: 1.5rem; }
+        li { margin-bottom: 0.4rem; }
+        li > ul, li > ol, li > pre { margin-top: 0.5rem; }
+        strong { color: #fff; }
+        a { color: #7dd3fc; }
+        hr { border: none; }
+
+        code {
+            font-family: Consolas, 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ddd6fe;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        pre {
+            position: relative;
+            background: #0d1117;
+            border: 1px solid rgba(167, 139, 250, 0.3);
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+        }
+        pre code {
+            background: none;
+            color: #c9f2c7;
+            padding: 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(167, 139, 250, 0.15);
+            border: 1px solid #a78bfa;
+            color: #a78bfa;
+            border-radius: 6px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background: rgba(167, 139, 250, 0.3); }
+
+        blockquote {
+            background: rgba(125, 211, 252, 0.08);
+            border-left: 4px solid #7dd3fc;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+        blockquote p:last-child { margin-bottom: 0; }
+
+        .check {
+            background: rgba(74, 222, 128, 0.1);
+            border-left: 4px solid #4ade80;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            display: block;
+            overflow-x: auto;
+        }
+        th, td {
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 0.5rem 0.8rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: rgba(167, 139, 250, 0.18); color: #c4b5fd; }
+        tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            nav.toc { display: none; }
+            h1 { font-size: 1.9rem; }
+        }
+        pre.diagrama { border-style: dashed; }
+        pre.diagrama code { color: #e8edf2; }
+        .aviso {
+            background: rgba(251, 191, 36, 0.1);
+            border-left: 4px solid #fbbf24;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+        .aviso p:last-child { margin-bottom: 0; }
+        .fuente { font-size: 0.85rem; color: #8b9aa8; }
+    </style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Índice"><div class="toc-title">En este apunte</div></nav>
+<main>
+<span class="eyebrow">Apunte · Migración de sistemas</span>
+<h1 id="migrar">Migrar un sistema Java + Oracle a Symfony, con ayuda de IA</h1>
+<p><strong>Autor:</strong> Pablo Pedernera · <strong>Nivel:</strong> intermedio-avanzado · <strong>Tiempo estimado:</strong> 45 minutos de lectura</p>
+<blockquote>
+<p>Un caso muy común: un sistema en Java, viejo, con base de datos Oracle, que para que siga
+funcionando se metió entero en una máquina virtual de VirtualBox. Nadie migró los datos ni el
+código, porque era un trabajo enorme, manual y difícil de automatizar. Este apunte propone
+un proceso para llevarlo a <strong>PHP con Symfony</strong> y <strong>MySQL</strong> sin apagarlo, y muestra
+qué partes acelera la IA y cuáles siguen dependiendo de personas.</p>
+</blockquote>
+
+<h2 id="antes-de-empezar">Antes de empezar</h2>
+<ul>
+<li>Conviene conocer Symfony y Doctrine a nivel básico (entidades, repositorios, servicios, controladores) y algo de Java para leer el código viejo.</li>
+<li>Es la continuación de <a href="../debezium-cdc/">Debezium: capturar los cambios de una base de datos</a>, que resuelve la sincronización de datos. Acá el foco es <strong>el código</strong>.</li>
+<li>El ejemplo es chico a propósito: un módulo de <strong>inscripciones a materias</strong>. Los nombres de tablas y archivos son inventados.</li>
+</ul>
+
+<h2 id="dos-migraciones">Son dos migraciones, no una</h2>
+<p>Pasar el <strong>código</strong> (Java → Symfony) y pasar los <strong>datos</strong> (Oracle → MySQL) son
+dos problemas distintos. Hacer los dos a la vez multiplica los riesgos: si algo da distinto,
+no sabés si es el código nuevo o los datos convertidos. El orden que suele andar mejor:</p>
+<pre class="diagrama"><code>            Hoy                      Fase A (código)                 Fase B (datos)      
+ ┌────────────────────────┐     ┌────────────────────────┐     ┌────────────────────────┐
+ │                        │     │ Java ───┐              │     │                        │
+ │ Java ──▶ Oracle        │ ──▶ │         ├──▶ Oracle    │ ──▶ │ Symfony ──▶ MySQL      │
+ │                        │     │ Symfony ┘ (misma base) │     │ (VM apagada)           │
+ └────────────────────────┘     └────────────────────────┘     └────────────────────────┘</code></pre>
+<ol>
+<li><strong>Fase A: Symfony sobre el mismo Oracle.</strong> Doctrine se conecta a Oracle con la
+extensión <a href="https://www.php.net/manual/en/book.oci8.php">OCI8</a> de PHP y el Instant Client
+de Oracle. El Java y el Symfony escriben en <strong>la misma base</strong>, así que no hay nada que
+sincronizar. Los módulos se van pasando de a uno.</li>
+<li><strong>Fase B: Oracle → MySQL.</strong> Cuando el Java ya no atiende nada, queda un solo sistema
+escribiendo. La migración de datos se hace de una vez, ensayada varias veces antes, o con
+<a href="../debezium-cdc/">Debezium</a> si no se puede parar ni un rato.</li>
+</ol>
+<pre><code># nuevo/.env.local  (fase A: Symfony sobre el mismo Oracle que usa el Java)
+DATABASE_URL="oci8://usuario:clave@192.168.56.10:1521/ORCL?charset=AL32UTF8"</code></pre>
+<div class="aviso">
+<p><strong>Primero, probar la conexión.</strong> Si el Oracle de la VM es muy viejo (10g u 11g), puede
+que el Instant Client actual no se conecte y haya que usar uno más antiguo, o directamente
+invertir el orden: pasar primero los datos. Es lo primero que conviene averiguar, antes de
+planificar nada.</p>
+</div>
+
+<h2 id="el-proceso">El proceso completo</h2>
+<pre class="diagrama"><code> Fase 0  Arqueología: inventario del código, la base y el uso; backup de la VM
+    │
+ Fase 1  Red de seguridad: tests de caracterización contra el sistema viejo
+    │
+    ▼
+ ┌─ por cada módulo ──────────────────────────────────────────────────┐
+ │ Fase 2  Especificación: la escribe la IA, la valida una persona    │
+ │ Fase 3  Código Symfony + tests                                     │
+ │ Fase 4  Comparar con el viejo ── no coincide ──▶ volver a 2 o 3    │
+ │            │ coincide                                              │
+ │            ▼                                                       │
+ │         nginx manda esa URL a Symfony                              │
+ └────────────────────────────────────────────────────────────────────┘
+    │  (cuando no queda nada en el Java)
+    ▼
+ Fase 5  Datos: Oracle → MySQL, y se apaga la VM</code></pre>
+<p>Las fases 2 a 4 se repiten por módulo. Lo que hace posible ir de a partes es un
+<strong>proxy</strong> adelante (fase 4) que decide qué URLs atiende cada sistema: es el patrón
+<a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig</a>, la higuera
+que crece alrededor del árbol viejo hasta reemplazarlo.</p>
+
+<h2 id="fase-0">Fase 0: arqueología</h2>
+<p>Antes de tocar nada, sacar <strong>todo</strong> de la VM y entender qué hay. Lo primero: un backup
+completo de la VM y de la base, guardado fuera de ella.</p>
+<h3>El código</h3>
+<ul>
+<li>Buscar el código fuente: un repositorio, una carpeta del servidor, la PC de quien lo programó.</li>
+<li>Si solo queda el <code>.war</code> o el <code>.jar</code> instalado: un <code>.war</code> es un zip, y las
+clases compiladas quedan en <code>WEB-INF/classes</code>. Un decompilador como
+<a href="https://github.com/Vineflower/vineflower">Vineflower</a> o <a href="https://github.com/leibnitz27/cfr">CFR</a>
+las devuelve a Java legible, sin comentarios. Para la IA, es material suficiente.</li>
+<li>Juntar también la configuración: <code>web.xml</code>, <code>persistence.xml</code>, archivos
+<code>.properties</code>, los JSP y los reportes.</li>
+</ul>
+<h3>La base</h3>
+<p>Mucha lógica de negocio no está en Java sino en la base. Estas consultas muestran qué hay
+(se corren con el usuario dueño del esquema):</p>
+<pre><code>-- Versión de Oracle (decide qué herramientas se pueden usar)
+SELECT banner FROM v$version;
+
+-- Juego de caracteres (casi siempre hay que pasar a utf8mb4)
+SELECT value FROM nls_database_parameters WHERE parameter = 'NLS_CHARACTERSET';
+
+-- Qué hay en el esquema, por tipo de objeto
+SELECT object_type, COUNT(*) FROM user_objects
+GROUP BY object_type ORDER BY 2 DESC;
+
+-- Todo el código PL/SQL: paquetes, procedimientos, funciones y triggers
+SELECT name, type, line, text FROM user_source ORDER BY name, type, line;
+
+-- Triggers y la tabla de cada uno
+SELECT trigger_name, table_name, triggering_event, status FROM user_triggers;
+
+-- Tareas programadas dentro de la base
+SELECT job_name, repeat_interval, enabled FROM user_scheduler_jobs;
+
+-- DDL completo de una tabla, con sus constraints
+SELECT DBMS_METADATA.GET_DDL('TABLE', 'INSCRIPCIONES') FROM dual;</code></pre>
+<p>Referencia: <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_METADATA.html">DBMS_METADATA</a>.</p>
+<h3>El uso real</h3>
+<ul>
+<li><strong>Qué se usa</strong>: los logs de acceso del servidor muestran qué URLs se piden y cuáles no.
+Siempre aparecen módulos muertos: no se migran, se documentan y se descartan.</li>
+<li><strong>Quién más depende del sistema</strong>: otros sistemas que leen su base, que le llaman
+servicios o que reciben archivos que genera. Son los que se rompen sin aviso.</li>
+<li><strong>Quién lo conoce</strong>: las personas que lo usan todos los días. Van a validar las
+especificaciones.</li>
+</ul>
+
+<h2 id="fase-1">Fase 1: la red de seguridad</h2>
+<p>La pregunta central de toda migración es: <strong>¿lo nuevo hace lo mismo que lo viejo?</strong>
+Para responderla se escriben <strong>tests de caracterización</strong>
+(<a href="https://michaelfeathers.silvrback.com/characterization-testing">Michael Feathers</a>): no prueban
+lo que el sistema <em>debería</em> hacer, sino lo que <strong>hace hoy</strong>, aunque esté mal.</p>
+<p>Se escriben "de caja negra", a nivel HTTP y de base de datos, para que <strong>el mismo test</strong>
+corra contra el sistema viejo y contra el nuevo, cambiando solo la URL:</p>
+<pre><code>&lt;?php
+// caracterizacion/InscribirTest.php
+// Corre igual contra los dos sistemas: SISTEMA_URL=http://vm-legado:8080 o http://localhost:8000
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpClient\HttpClient;
+
+final class InscribirTest extends TestCase
+{
+    public static function casos(): iterable
+    {
+        // nombre =&gt; [datos del formulario, texto que muestra el sistema VIEJO]
+        yield 'inscripción normal'  =&gt; [['idEstudiante' =&gt; 101, 'idMateria' =&gt; 7], 'Inscripción registrada'];
+        yield 'ya inscripto'        =&gt; [['idEstudiante' =&gt; 102, 'idMateria' =&gt; 7], 'Ya inscripto'];
+        yield 'materia sin cupo'    =&gt; [['idEstudiante' =&gt; 103, 'idMateria' =&gt; 9], 'Sin cupo'];
+        yield 'observación vacía'   =&gt; [['idEstudiante' =&gt; 104, 'idMateria' =&gt; 7, 'observaciones' =&gt; ''], 'Inscripción registrada'];
+    }
+
+    #[DataProvider('casos')]
+    public function testInscribir(array $datos, string $textoEsperado): void
+    {
+        $url = getenv('SISTEMA_URL') ?: 'http://localhost:8000';
+        $respuesta = HttpClient::create()-&gt;request('POST', $url.'/inscripciones', ['body' =&gt; $datos]);
+
+        self::assertSame(200, $respuesta-&gt;getStatusCode());
+        self::assertStringContainsString($textoEsperado, $respuesta-&gt;getContent());
+    }
+
+    public function testObservacionVaciaQuedaComoSinObs(): void
+    {
+        // En el viejo, '' pasaba a NULL (Oracle) y el trigger lo cambiaba por 'SIN OBS'
+        $pdo = new PDO(getenv('DB_DSN'), getenv('DB_USER'), getenv('DB_PASS'));
+        $obs = $pdo-&gt;query('SELECT observaciones FROM inscripciones
+                            WHERE id_estudiante = 104 AND id_materia = 7')-&gt;fetchColumn();
+        self::assertSame('SIN OBS', $obs);
+    }
+}</code></pre>
+<ol>
+<li>Se corren primero contra el <strong>sistema viejo</strong>, y se ajustan los valores esperados hasta que
+pasen. Eso documenta el comportamiento actual.</li>
+<li>Después, cada módulo nuevo tiene que pasar <strong>los mismos tests</strong>.</li>
+<li>Los datos de prueba tienen que estar en un estado conocido antes de cada corrida: una base
+de prueba que se restaura, nunca la de producción.</li>
+</ol>
+<p>La IA ayuda mucho acá: lee los JSP y los controladores viejos y propone los casos, incluidos
+los bordes que a una persona se le pasan.</p>
+
+<h2 id="fase-2">Fase 2: primero la especificación</h2>
+<p>Este es el punto donde la IA cambia más las cosas, y también donde es más fácil equivocarse.</p>
+<table>
+<thead><tr><th>Mal</th><th>Bien</th></tr></thead>
+<tbody>
+<tr><td>"Traducí esta clase Java a PHP."</td><td>"Leé este módulo y escribí <strong>qué hace</strong>." Una persona lo valida y <strong>después</strong> se genera el código.</td></tr>
+<tr><td>Copia los vicios del Java, sus errores y la lógica que no se entiende.</td><td>Hace visibles las reglas escondidas y las dudas, y las decide quien conoce el negocio.</td></tr>
+</tbody>
+</table>
+
+<h3>El código viejo</h3>
+<p>La entidad JPA:</p>
+<pre><code>@Entity
+@Table(name = "INSCRIPCIONES")
+public class Inscripcion {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "seqInsc")
+    @SequenceGenerator(name = "seqInsc", sequenceName = "SEQ_INSCRIPCIONES", allocationSize = 1)
+    @Column(name = "ID_INSCRIPCION")
+    private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "ID_ESTUDIANTE", nullable = false)
+    private Estudiante estudiante;
+
+    @ManyToOne
+    @JoinColumn(name = "ID_MATERIA", nullable = false)
+    private Materia materia;
+
+    @Column(name = "ESTADO", length = 1)
+    private String estado;          // 'P' pendiente, 'C' confirmada, 'B' baja
+
+    @Temporal(TemporalType.DATE)
+    @Column(name = "FECHA_ALTA")
+    private Date fechaAlta;
+
+    @Column(name = "OBSERVACIONES", length = 200)
+    private String observaciones;
+
+    // getters y setters...
+}</code></pre>
+<p>El servicio:</p>
+<pre><code>@Stateless
+public class InscripcionService {
+
+    @PersistenceContext
+    private EntityManager em;
+
+    public Inscripcion inscribir(Long idEstudiante, Long idMateria, String obs)
+            throws InscripcionException {
+        Materia m = em.find(Materia.class, idMateria);
+
+        Long inscriptos = em.createQuery(
+                "SELECT COUNT(i) FROM Inscripcion i " +
+                "WHERE i.materia = :m AND i.estado &lt;&gt; 'B'", Long.class)
+            .setParameter("m", m)
+            .getSingleResult();
+        if (inscriptos &gt; m.getCupo()) {
+            throw new InscripcionException("Sin cupo");
+        }
+
+        Long repetida = em.createQuery(
+                "SELECT COUNT(i) FROM Inscripcion i WHERE i.estudiante.id = :e " +
+                "AND i.materia = :m AND i.estado &lt;&gt; 'B'", Long.class)
+            .setParameter("e", idEstudiante)
+            .setParameter("m", m)
+            .getSingleResult();
+        if (repetida &gt; 0) {
+            throw new InscripcionException("Ya inscripto");
+        }
+
+        Inscripcion i = new Inscripcion();
+        i.setEstudiante(em.find(Estudiante.class, idEstudiante));
+        i.setMateria(m);
+        i.setObservaciones(obs);
+        em.persist(i);
+        return i;
+    }
+}</code></pre>
+<p>Y un trigger en Oracle, que no aparece en ningún archivo Java:</p>
+<pre><code>CREATE OR REPLACE TRIGGER TRG_INSCRIPCIONES_BI
+BEFORE INSERT ON INSCRIPCIONES
+FOR EACH ROW
+BEGIN
+  :NEW.FECHA_ALTA := SYSDATE;
+  IF :NEW.ESTADO IS NULL THEN
+    :NEW.ESTADO := 'P';
+  END IF;
+  IF :NEW.OBSERVACIONES IS NULL THEN
+    :NEW.OBSERVACIONES := 'SIN OBS';
+  END IF;
+END;</code></pre>
+
+<h3>El pedido a la IA</h3>
+<pre><code>Leé estos archivos del sistema viejo:
+- legado/src/.../InscripcionService.java y legado/src/.../Inscripcion.java
+- legado/db/INSCRIPCIONES.sql (DDL) y legado/db/triggers/TRG_INSCRIPCIONES_BI.sql
+
+Escribí specs/inscripciones.md con lo que hace "inscribir", sin escribir código:
+1. Entradas y salidas (incluido lo que ve el usuario en cada caso).
+2. Reglas de negocio, numeradas (R1, R2...), en el orden en que se aplican.
+3. Comportamientos que dependen de Oracle y no van a existir en MySQL (O1, O2...).
+4. Posibles errores o cosas dudosas, para que las decida una persona (D1, D2...).
+Para cada punto citá archivo y línea. Si algo no se puede saber leyendo el código, decilo:
+no lo completes con suposiciones.</code></pre>
+
+<h3>La especificación que vuelve</h3>
+<pre><code># Inscribir a una materia
+
+Entrada: idEstudiante, idMateria, observaciones (opcional).
+Salida: la página inscripcion.jsp con "Inscripción registrada", "Sin cupo" o "Ya inscripto".
+
+## Reglas
+R1. Se cuentan las inscripciones de la materia que no están de baja (estado &lt;&gt; 'B').
+    Si superan el cupo, "Sin cupo".                    (InscripcionService.java:12-19)
+R2. Si el estudiante ya tiene una inscripción activa en la materia, "Ya inscripto".
+                                                       (InscripcionService.java:21-30)
+R3. Se guarda con estado 'P' (pendiente).              (trigger, línea 5) ← no está en Java
+R4. La fecha de alta es la fecha y hora del servidor.  (trigger, línea 4) ← no está en Java
+R5. Si no hay observaciones, se guarda 'SIN OBS'.      (trigger, línea 8)
+
+## Dependencias de Oracle
+O1. Oracle guarda '' como NULL: una observación vacía también termina en 'SIN OBS' (R5).
+    En MySQL, '' queda como ''.
+O2. SYSDATE incluye la hora, pero la entidad la mapea como DATE (@Temporal DATE):
+    Java muestra solo el día. ¿Algún reporte usa la hora?
+O3. El id sale de la secuencia SEQ_INSCRIPCIONES.
+
+## Dudas para decidir
+D1. R1 usa "&gt;" en lugar de "&gt;=": con cupo 30 se aceptan 31 inscripciones. ¿Es a propósito?
+D2. No se valida que el estudiante exista: em.find devuelve null y el error aparece recién
+    al guardar (violación de NOT NULL), como error genérico.
+D3. Contar y guardar no es atómico: dos inscripciones simultáneas pueden pasar el cupo.</code></pre>
+<p>Fijate lo que apareció:</p>
+<ul>
+<li><strong>R3, R4 y R5 no están en Java</strong>: si se traducía solo el servicio, el sistema nuevo
+guardaba inscripciones sin estado, sin fecha y sin observaciones.</li>
+<li><strong>O1</strong> es la trampa clásica de Oracle: la <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Nulls.html">cadena vacía es NULL</a>.
+En MySQL no, y sin esta regla las búsquedas por "sin observaciones" dejarían de encontrar filas.</li>
+<li><strong>D1 es un error del sistema viejo</strong>, pero quizás la gente ya cuenta con ese lugar de más. No lo
+decide quien programa ni la IA: lo decide Secretaría Académica, y la decisión queda escrita.</li>
+</ul>
+<div class="aviso">
+<p><strong>Validar es obligatorio.</strong> La IA puede leer mal, inventar una regla que suena razonable u
+omitir una. Por eso le pedimos que cite archivo y línea: quien valida puede verificar cada punto.
+La especificación validada pasa a ser el documento del sistema, que antes no existía.</p>
+</div>
+
+<h2 id="fase-3">Fase 3: el código en Symfony</h2>
+<p>Con la especificación validada, la IA genera el código. Cada regla queda comentada con su id,
+así se puede rastrear de dónde viene cada línea.</p>
+
+<h3>Equivalencias</h3>
+<table>
+<thead><tr><th>Java viejo</th><th>Symfony</th><th>Comentario</th></tr></thead>
+<tbody>
+<tr><td>JPA / Hibernate</td><td><a href="https://www.doctrine-project.org/projects/doctrine-orm/en/current/index.html">Doctrine ORM</a></td><td>Casi 1:1: Doctrine se inspiró en Hibernate. Las anotaciones pasan a atributos de PHP.</td></tr>
+<tr><td>EJB / Spring (servicios con inyección)</td><td>Servicios con autowiring</td><td>El mismo concepto, con otra sintaxis.</td></tr>
+<tr><td>Servlets, Struts, JSF + JSP</td><td>Controladores + Twig</td><td>La lógica que esté en los JSP sale a servicios.</td></tr>
+<tr><td>JDBC con SQL a mano</td><td>Doctrine DBAL</td><td>Consultas con parámetros; el SQL propio de Oracle hay que convertirlo.</td></tr>
+<tr><td>Quartz y jobs de Oracle</td><td>Symfony Scheduler / Messenger, o cron + comandos de consola</td><td>Revisar también <code>user_scheduler_jobs</code>.</td></tr>
+<tr><td>JAAS o login propio</td><td>Security component</td><td>Ver la trampa de las sesiones, más abajo.</td></tr>
+<tr><td>PL/SQL y triggers</td><td>Servicios PHP</td><td>Lo recomendable es sacar la lógica de la base, con tests.</td></tr>
+<tr><td>JasperReports</td><td>Sin equivalente directo</td><td>Suele ser la parte más trabajosa: Twig + un generador de PDF, o un servicio de reportes aparte.</td></tr>
+</tbody>
+</table>
+
+<h3>La entidad</h3>
+<pre><code>&lt;?php
+// nuevo/src/Entity/Inscripcion.php
+
+namespace App\Entity;
+
+use App\Repository\InscripcionRepository;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+
+#[ORM\Entity(repositoryClass: InscripcionRepository::class)]
+#[ORM\Table(name: 'inscripciones')]
+class Inscripcion
+{
+    public const PENDIENTE = 'P';
+    public const CONFIRMADA = 'C';
+    public const BAJA = 'B';
+
+    #[ORM\Id]
+    #[ORM\GeneratedValue]                         // O3: en MySQL, AUTO_INCREMENT
+    #[ORM\Column(name: 'id_inscripcion')]
+    private ?int $id = null;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'id_estudiante', referencedColumnName: 'id_estudiante', nullable: false)]
+    private Estudiante $estudiante;
+
+    #[ORM\ManyToOne]
+    #[ORM\JoinColumn(name: 'id_materia', referencedColumnName: 'id_materia', nullable: false)]
+    private Materia $materia;
+
+    #[ORM\Column(length: 1)]
+    private string $estado = self::PENDIENTE;     // R3: antes lo ponía el trigger
+
+    #[ORM\Column(name: 'fecha_alta', type: Types::DATETIME_IMMUTABLE)]
+    private \DateTimeImmutable $fechaAlta;        // R4 y O2: se guarda con hora
+
+    #[ORM\Column(length: 200)]
+    private string $observaciones;
+
+    public function __construct(Estudiante $estudiante, Materia $materia, ?string $observaciones)
+    {
+        $this-&gt;estudiante = $estudiante;
+        $this-&gt;materia = $materia;
+        $this-&gt;fechaAlta = new \DateTimeImmutable();
+
+        // R5 + O1: en Oracle, NULL y '' terminaban los dos como 'SIN OBS'
+        $obs = trim($observaciones ?? '');
+        $this-&gt;observaciones = $obs === '' ? 'SIN OBS' : $obs;
+    }
+
+    public function getId(): ?int { return $this-&gt;id; }
+    public function getEstado(): string { return $this-&gt;estado; }
+    public function getFechaAlta(): \DateTimeImmutable { return $this-&gt;fechaAlta; }
+    public function getObservaciones(): string { return $this-&gt;observaciones; }
+}</code></pre>
+<p>En la <strong>fase A</strong>, mientras la base siga siendo Oracle, el id tiene que salir de la misma
+secuencia que usa el Java. Si no, los dos sistemas generan ids que chocan:</p>
+<pre><code>// Fase A, mientras la base sea Oracle: el id sale de la misma secuencia que usa el Java
+#[ORM\Id]
+#[ORM\GeneratedValue(strategy: 'SEQUENCE')]
+#[ORM\SequenceGenerator(sequenceName: 'SEQ_INSCRIPCIONES', allocationSize: 1)]
+#[ORM\Column(name: 'id_inscripcion')]
+private ?int $id = null;</code></pre>
+<p>Mientras tanto, el trigger de Oracle sigue activo y vuelve a poner los mismos valores: no
+molesta. Se elimina en la fase B, cuando la base pasa a MySQL.</p>
+
+<h3>El repositorio</h3>
+<pre><code>&lt;?php
+// nuevo/src/Repository/InscripcionRepository.php
+
+namespace App\Repository;
+
+use App\Entity\Estudiante;
+use App\Entity\Inscripcion;
+use App\Entity\Materia;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\Persistence\ManagerRegistry;
+
+/** @extends ServiceEntityRepository&lt;Inscripcion&gt; */
+class InscripcionRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, Inscripcion::class);
+    }
+
+    public function contarActivas(Materia $materia): int
+    {
+        return (int) $this-&gt;createQueryBuilder('i')
+            -&gt;select('COUNT(i.id)')
+            -&gt;where('i.materia = :materia')
+            -&gt;andWhere('i.estado &lt;&gt; :baja')
+            -&gt;setParameter('materia', $materia)
+            -&gt;setParameter('baja', Inscripcion::BAJA)
+            -&gt;getQuery()
+            -&gt;getSingleScalarResult();
+    }
+
+    public function existeActiva(Estudiante $estudiante, Materia $materia): bool
+    {
+        return (int) $this-&gt;createQueryBuilder('i')
+            -&gt;select('COUNT(i.id)')
+            -&gt;where('i.estudiante = :estudiante')
+            -&gt;andWhere('i.materia = :materia')
+            -&gt;andWhere('i.estado &lt;&gt; :baja')
+            -&gt;setParameter('estudiante', $estudiante)
+            -&gt;setParameter('materia', $materia)
+            -&gt;setParameter('baja', Inscripcion::BAJA)
+            -&gt;getQuery()
+            -&gt;getSingleScalarResult() &gt; 0;
+    }
+}</code></pre>
+
+<h3>El servicio</h3>
+<pre><code>&lt;?php
+// nuevo/src/Service/InscripcionService.php
+
+namespace App\Service;
+
+use App\Entity\Estudiante;
+use App\Entity\Inscripcion;
+use App\Entity\Materia;
+use App\Exception\InscripcionException;
+use App\Repository\InscripcionRepository;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\EntityManagerInterface;
+
+final class InscripcionService
+{
+    public function __construct(
+        private readonly EntityManagerInterface $em,
+        private readonly InscripcionRepository $inscripciones,
+    ) {
+    }
+
+    public function inscribir(Estudiante $estudiante, Materia $materia, ?string $observaciones): Inscripcion
+    {
+        return $this-&gt;em-&gt;wrapInTransaction(function () use ($estudiante, $materia, $observaciones) {
+            // D3: bloquear la fila de la materia hasta el COMMIT; una segunda inscripción
+            // simultánea espera y cuenta bien
+            $this-&gt;em-&gt;lock($materia, LockMode::PESSIMISTIC_WRITE);
+
+            // R1 + D1: el viejo usaba "&gt;" y aceptaba una de más.
+            // Decisión de Secretaría Académica (fecha): respetar el cupo exacto.
+            if ($this-&gt;inscripciones-&gt;contarActivas($materia) &gt;= $materia-&gt;getCupo()) {
+                throw new InscripcionException('Sin cupo');
+            }
+
+            // R2
+            if ($this-&gt;inscripciones-&gt;existeActiva($estudiante, $materia)) {
+                throw new InscripcionException('Ya inscripto');
+            }
+
+            $inscripcion = new Inscripcion($estudiante, $materia, $observaciones);
+            $this-&gt;em-&gt;persist($inscripcion);
+
+            return $inscripcion;   // wrapInTransaction hace flush y commit
+        });
+    }
+}</code></pre>
+<p>El bloqueo de la fila (<code>PESSIMISTIC_WRITE</code>, un <code>SELECT ... FOR UPDATE</code>) resuelve la duda D3. Más en
+<a href="https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/transactions-and-concurrency.html">Transactions and Concurrency</a>.</p>
+
+<h3>El controlador</h3>
+<pre><code>&lt;?php
+// nuevo/src/Controller/InscripcionController.php
+
+namespace App\Controller;
+
+use App\Entity\Estudiante;
+use App\Entity\Materia;
+use App\Exception\InscripcionException;
+use App\Service\InscripcionService;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Attribute\Route;
+
+final class InscripcionController extends AbstractController
+{
+    // Misma URL y mismos campos que el formulario viejo: las páginas que todavía
+    // sirve el Java pueden mandar acá sin cambios
+    #[Route('/inscripciones', name: 'inscripcion_nueva', methods: ['POST'])]
+    public function inscribir(Request $request, InscripcionService $servicio, EntityManagerInterface $em): Response
+    {
+        $estudiante = $em-&gt;find(Estudiante::class, $request-&gt;request-&gt;getInt('idEstudiante'));
+        $materia = $em-&gt;find(Materia::class, $request-&gt;request-&gt;getInt('idMateria'));
+
+        // D2: el viejo fallaba con un error genérico; acá se informa
+        if ($estudiante === null || $materia === null) {
+            throw $this-&gt;createNotFoundException('Estudiante o materia inexistente');
+        }
+
+        try {
+            $servicio-&gt;inscribir($estudiante, $materia, $request-&gt;request-&gt;getString('observaciones'));
+            $mensaje = 'Inscripción registrada';
+        } catch (InscripcionException $e) {
+            $mensaje = $e-&gt;getMessage();
+        }
+
+        return $this-&gt;render('inscripciones/resultado.html.twig', ['mensaje' =&gt; $mensaje]);
+    }
+}</code></pre>
+<p>La URL, los nombres de los campos y los mensajes son los mismos que los del sistema viejo.
+Mientras convivan, el formulario que todavía sirve el Java puede mandar a Symfony sin cambios.
+Cuando se migre esa pantalla, se puede cambiar todo.</p>
+
+<h2 id="fase-4">Fase 4: comparar y cambiar el tráfico</h2>
+<ol>
+<li>Correr la caracterización contra el nuevo: <code>SISTEMA_URL=http://localhost:8000 vendor/bin/phpunit caracterizacion</code>.</li>
+<li>Si algo no coincide, puede ser un error del código nuevo, un caso que faltó en la
+especificación o una decisión tomada (como D1). Cada diferencia se explica o se corrige.</li>
+<li>Cuando todo coincide, el proxy pasa esa URL a Symfony:</li>
+</ol>
+<pre><code>upstream legado { server 192.168.56.10:8080; }   # la VM de VirtualBox con el Java
+upstream nuevo  { server 127.0.0.1:8000; }       # la app Symfony
+
+server {
+    listen 80;
+    server_name sistema.instituto.local;
+
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+
+    # Módulos ya migrados: los atiende Symfony
+    location /inscripciones { proxy_pass http://nuevo; }
+    location /materias      { proxy_pass http://nuevo; }
+
+    # Todo lo demás sigue en el sistema viejo
+    location / { proxy_pass http://legado; }
+}</code></pre>
+<p>Volver atrás es cambiar una línea y recargar nginx. Referencia:
+<a href="https://nginx.org/en/docs/http/ngx_http_proxy_module.html">módulo proxy de nginx</a>.</p>
+
+<h2 id="fase-5">Fase 5: los datos, de Oracle a MySQL</h2>
+<p>Cuando el Java ya no atiende nada, se pasa la base. La estructura se puede convertir con la IA
+o con herramientas como <a href="https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html">AWS Schema Conversion Tool</a>,
+y los datos con <a href="https://aws.amazon.com/dms/">AWS Database Migration Service</a>, si el destino
+está en AWS. O con un script por lotes, o con <a href="../debezium-cdc/">Debezium</a>.
+En cualquier caso, hay que revisar las conversiones de esta tabla.</p>
+<h3>Tipos de datos</h3>
+<table>
+<thead><tr><th>Oracle</th><th>MySQL</th><th>Ojo con</th></tr></thead>
+<tbody>
+<tr><td><code>NUMBER(10)</code></td><td><code>INT</code> / <code>BIGINT</code></td><td>Elegir según el máximo real.</td></tr>
+<tr><td><code>NUMBER(p,s)</code></td><td><code>DECIMAL(p,s)</code></td><td>Nunca <code>FLOAT</code> para dinero.</td></tr>
+<tr><td><code>NUMBER</code> sin precisión</td><td>Depende de los datos</td><td>Puede tener enteros o decimales: mirar qué hay.</td></tr>
+<tr><td><code>VARCHAR2(n)</code></td><td><code>VARCHAR(n)</code></td><td>En Oracle <code>n</code> puede ser en bytes, no en caracteres.</td></tr>
+<tr><td><code>CHAR(n)</code></td><td><code>CHAR(n)</code></td><td>Oracle completa con espacios y los compara distinto.</td></tr>
+<tr><td><code>DATE</code></td><td><code>DATETIME</code></td><td>El <code>DATE</code> de Oracle <strong>incluye la hora</strong>.</td></tr>
+<tr><td><code>TIMESTAMP</code></td><td><code>DATETIME(6)</code></td><td>Zona horaria.</td></tr>
+<tr><td><code>CLOB</code> / <code>BLOB</code></td><td><code>LONGTEXT</code> / <code>LONGBLOB</code></td><td>Archivos guardados dentro de la base: evaluar sacarlos a disco o S3.</td></tr>
+<tr><td>Secuencia + trigger</td><td><code>AUTO_INCREMENT</code></td><td>Arrancar el contador después del último id usado.</td></tr>
+</tbody>
+</table>
+<h3>SQL propio de Oracle</h3>
+<table>
+<thead><tr><th>Oracle</th><th>MySQL</th></tr></thead>
+<tbody>
+<tr><td><code>NVL(a, b)</code></td><td><code>COALESCE(a, b)</code></td></tr>
+<tr><td><code>DECODE(x, 1, 'a', 'b')</code></td><td><code>CASE WHEN x = 1 THEN 'a' ELSE 'b' END</code></td></tr>
+<tr><td><code>WHERE ROWNUM &lt;= 10</code></td><td><code>LIMIT 10</code></td></tr>
+<tr><td><code>a.id = b.id(+)</code></td><td><code>LEFT JOIN</code></td></tr>
+<tr><td><code>CONNECT BY PRIOR</code></td><td><code>WITH RECURSIVE</code> (MySQL 8)</td></tr>
+<tr><td><code>SYSDATE</code></td><td><code>NOW()</code></td></tr>
+<tr><td><code>a || b</code></td><td><code>CONCAT(a, b)</code> (en MySQL, <code>||</code> es OR)</td></tr>
+<tr><td><code>TO_CHAR</code> / <code>TO_DATE</code></td><td><code>DATE_FORMAT</code> / <code>STR_TO_DATE</code></td></tr>
+<tr><td><code>MERGE</code></td><td><code>INSERT ... ON DUPLICATE KEY UPDATE</code></td></tr>
+</tbody>
+</table>
+
+<h2 id="trabajar-con-ia">Cómo organizar el trabajo con la IA</h2>
+<p>Con un asistente que trabaja sobre el repositorio (Claude Code, por ejemplo), conviene una
+estructura que separe lo viejo, lo nuevo y lo que los conecta:</p>
+<pre class="diagrama"><code>migracion/
+├── CLAUDE.md            reglas del proyecto para la IA (ver abajo)
+├── legado/              el código Java tal como salió de la VM: solo lectura
+│   └── db/              DDL, PL/SQL, triggers y jobs exportados de Oracle
+├── specs/               una especificación por módulo, validada por una persona
+├── caracterizacion/     tests que corren igual contra el viejo y el nuevo
+└── nuevo/               la aplicación Symfony</code></pre>
+<p>Y un <code>CLAUDE.md</code> (o el archivo de instrucciones de tu herramienta) con las reglas del juego,
+para que la IA no "traduzca" sin especificación:</p>
+<pre><code># Migración del sistema académico a Symfony
+
+- `legado/` es solo lectura: se lee para entender, nunca se modifica.
+- No se escribe código de un módulo sin `specs/&lt;modulo&gt;.md` con la línea
+  "Validada por: &lt;nombre&gt;, &lt;fecha&gt;".
+- Cada regla del código nuevo cita su id de la especificación (R1, O2, D3...).
+- Lo que dependa de Oracle (cadena vacía = NULL, DATE con hora, triggers, secuencias)
+  se resuelve explícitamente en PHP y queda comentado con su id.
+- Un módulo está migrado cuando `caracterizacion/` pasa igual contra el viejo y el nuevo.
+- Stack: Symfony 8, PHP 8.4, Doctrine ORM 3. Inyección por constructor, sin lógica en
+  los controladores.</code></pre>
+<table>
+<thead><tr><th>La IA acelera mucho</th><th>Sigue dependiendo de personas</th></tr></thead>
+<tbody>
+<tr><td>Leer y explicar código que nadie entiende, incluido el decompilado</td><td>Decidir qué es una regla y qué es un error (D1)</td></tr>
+<tr><td>Encontrar lógica escondida en triggers y PL/SQL</td><td>Validar las especificaciones contra la realidad del negocio</td></tr>
+<tr><td>Proponer casos de caracterización, incluidos los bordes</td><td>Decidir qué módulos se migran y cuáles se descartan</td></tr>
+<tr><td>Generar entidades, servicios, controladores y tests</td><td>Revisar el código generado antes de pasarlo a producción</td></tr>
+<tr><td>Convertir DDL y SQL de Oracle a MySQL</td><td>Ensayar la migración de datos y tener plan de vuelta atrás</td></tr>
+</tbody>
+</table>
+
+<h2 id="trampas">Trampas frecuentes</h2>
+<ul>
+<li><strong>Cadena vacía = NULL</strong> en Oracle (O1). Afecta validaciones, búsquedas e índices únicos.</li>
+<li><strong>Comparaciones de texto</strong>: Oracle distingue mayúsculas y acentos por defecto. MySQL, con su
+collation por defecto (<code>utf8mb4_0900_ai_ci</code>), <strong>no</strong>: "Gomez" y "Gómez" pasan a ser iguales,
+y un índice único que antes aceptaba los dos ahora falla. Ver
+<a href="https://dev.mysql.com/doc/refman/8.4/en/charset-unicode-sets.html">collations de MySQL</a>.</li>
+<li><strong>Orden de los NULL</strong>: en Oracle van al final de un <code>ORDER BY ... ASC</code>; en MySQL, al principio.
+Los listados cambian de orden sin que nadie toque nada.</li>
+<li><strong>Fechas</strong>: el <code>DATE</code> con hora (O2) y las zonas horarias del servidor viejo y el nuevo.</li>
+<li><strong>Codificación</strong>: las bases viejas suelen estar en <code>WE8ISO8859P1</code> o <code>WE8MSWIN1252</code>; hay que
+convertir a <code>utf8mb4</code> y revisar acentos y eñes.</li>
+<li><strong>Sesiones</strong>: quien inició sesión en el Java no está logueado en Symfony. Mientras convivan,
+hace falta compartir la sesión (por ejemplo, que Symfony valide la cookie o un token del viejo) o
+migrar el login primero.</li>
+<li><strong>Integraciones ocultas</strong>: otros sistemas que leían tablas directamente, archivos que se
+generaban de noche, mails que mandaba un job. Revisar <code>user_scheduler_jobs</code> y el crontab de la VM.</li>
+<li><strong>Errores que ya son costumbre</strong> (como D1): se deciden con quienes usan el sistema, nunca
+en silencio.</li>
+</ul>
+
+<h2 id="para-pensar">Para pensar</h2>
+<ol>
+<li>¿Por qué conviene la especificación antes que la traducción directa, si la IA puede traducir en segundos?</li>
+<li>En la fase A, el trigger de Oracle sigue activo y el código PHP hace lo mismo. ¿Qué pasaría si las dos reglas no coincidieran? ¿Cómo lo detectarías?</li>
+<li>Un test de caracterización falla contra el sistema nuevo. ¿Cómo decidís si el error está en lo nuevo o si el viejo estaba mal?</li>
+<li>¿Qué módulo migrarías primero en un sistema real? ¿Uno de solo lectura, el más usado o el más chico? ¿Por qué?</li>
+<li>¿En qué casos no vale la pena migrar, y conviene seguir con la VM (con backup y aislada de la red)?</li>
+</ol>
+
+<h2 id="enlaces">Enlaces</h2>
+<h3>Proceso</h3>
+<ul>
+<li><a href="https://martinfowler.com/bliki/StranglerFigApplication.html">Strangler Fig Application</a>, Martin Fowler</li>
+<li><a href="https://michaelfeathers.silvrback.com/characterization-testing">Characterization Testing</a>, Michael Feathers (autor de <em>Working Effectively with Legacy Code</em>)</li>
+<li><a href="../debezium-cdc/">Debezium: capturar los cambios de una base de datos</a> (apunte anterior)</li>
+</ul>
+<h3>Symfony y PHP</h3>
+<ul>
+<li><a href="https://symfony.com/doc/current/index.html">Documentación de Symfony</a> · <a href="https://symfony.com/doc/current/testing.html">Testing</a></li>
+<li><a href="https://www.doctrine-project.org/projects/doctrine-orm/en/current/index.html">Doctrine ORM</a> · <a href="https://www.doctrine-project.org/projects/doctrine-orm/en/current/reference/transactions-and-concurrency.html">transacciones y bloqueos</a> · <a href="https://www.doctrine-project.org/projects/doctrine-dbal/en/current/reference/configuration.html">conexión (incluye Oracle)</a></li>
+<li><a href="https://www.php.net/manual/en/book.oci8.php">Extensión OCI8 de PHP</a></li>
+</ul>
+<h3>Oracle y migración de datos</h3>
+<ul>
+<li><a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/sqlrf/Nulls.html">Oracle: NULL y la cadena vacía</a> · <a href="https://docs.oracle.com/en/database/oracle/oracle-database/19/arpls/DBMS_METADATA.html">DBMS_METADATA</a></li>
+<li><a href="https://docs.aws.amazon.com/SchemaConversionTool/latest/userguide/CHAP_Welcome.html">AWS Schema Conversion Tool</a> · <a href="https://aws.amazon.com/dms/">AWS Database Migration Service</a></li>
+<li>Decompiladores de Java: <a href="https://github.com/Vineflower/vineflower">Vineflower</a> · <a href="https://github.com/leibnitz27/cfr">CFR</a></li>
+</ul>
+<p class="fuente">El código Symfony de este apunte se probó el 18/12/2026 con Symfony 8.2.2, Doctrine ORM 3.8, PHPUnit 13.5 y PHP 8.5, sobre SQLite: los tests de caracterización pasan, la observación vacía queda como 'SIN OBS' y un estudiante inexistente da 404. No se probaron el bloqueo con inscripciones simultáneas (SQLite no lo aplica) ni la conexión a Oracle. El código Java y el trigger son ilustrativos.</p>
+</main>
+</div>
+<script>
+    // Índice lateral a partir de los h2
+    const toc = document.querySelector('nav.toc');
+    const headings = [...document.querySelectorAll('main h2')];
+    headings.forEach(h => {
+        const a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent;
+        toc.appendChild(a);
+    });
+    const links = [...toc.querySelectorAll('a')];
+    window.addEventListener('scroll', () => {
+        let actual = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top < 120) actual = h; });
+        links.forEach(a => a.classList.toggle('active', a.hash === '#' + actual.id));
+    });
+
+    // Los links a otras páginas abren en una pestaña nueva: la guía se ve embebida en
+    // Canvas, y muchos sitios (GitHub, AWS) no se dejan mostrar dentro de un iframe
+    document.querySelectorAll('main a[href]:not([href^="#"])').forEach(a => {
+        a.target = '_blank';
+        a.rel = 'noopener';
+    });
+
+    // Resaltar las verificaciones
+    document.querySelectorAll('main p').forEach(p => {
+        if (p.textContent.trim().startsWith('✔')) p.classList.add('check');
+    });
+
+    // Botón para copiar cada bloque de código
+    document.querySelectorAll('pre:not(.diagrama)').forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copiar';
+        btn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(pre.querySelector('code').innerText);
+                btn.textContent = '¡Copiado!';
+            } catch (e) {
+                btn.textContent = 'Seleccioná y copiá';
+            }
+            setTimeout(() => btn.textContent = 'Copiar', 1500);
+        });
+        pre.appendChild(btn);
+    });
+</script>
+</body>
+</html>

@@ -40,6 +40,15 @@ const DIAS_NUEVO = 14;
 //   archivado       true/false: fuerza ir o no ir al Archivo, sin mirar la fecha
 const RECURSOS = [
     {
+        titulo: "Migrar un sistema Java + Oracle a Symfony, con IA",
+        materias: ["desarrollo"],
+        tipo: "guia",
+        carpeta: "migracion-symfony",
+        icono: "🏗️",
+        descripcion: "Proceso para llevar un sistema heredado (Java, Oracle, en una VM) a Symfony y MySQL sin apagarlo: arqueología, tests de caracterización, especificación con IA validada por personas, Strangler Fig con nginx y migración de datos. Ejemplo completo de un módulo de inscripciones, con las trampas de Oracle.",
+        fecha: "2026-12-18"
+    },
+    {
         titulo: "Debezium: capturar los cambios de una base de datos",
         materias: ["desarrollo"],
         tipo: "guia",
