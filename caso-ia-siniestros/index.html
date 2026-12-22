@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>¿Hay que entrenar un modelo? Caso: IA para revisar siniestros</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        html { background: #0b1517; }
+
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #0b1517, #112629) fixed;
+            color: #e8edf2;
+            line-height: 1.65;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 260px minmax(0, 1fr);
+            gap: 2.5rem;
+            max-width: 1250px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem 4rem;
+        }
+
+        /* Índice lateral */
+        nav.toc {
+            position: sticky;
+            top: 1.5rem;
+            align-self: start;
+            max-height: calc(100vh - 3rem);
+            overflow-y: auto;
+            font-size: 0.9rem;
+            border-left: 2px solid rgba(94, 234, 212, 0.35);
+            padding-left: 1rem;
+        }
+        nav.toc .toc-title {
+            color: #5eead4;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.8rem;
+            margin-bottom: 0.6rem;
+        }
+        nav.toc a {
+            display: block;
+            color: #b8c4d0;
+            text-decoration: none;
+            padding: 0.2rem 0;
+        }
+        nav.toc a:hover, nav.toc a.active { color: #5eead4; }
+
+        main { min-width: 0; }
+
+        .eyebrow {
+            display: inline-block;
+            background: rgba(94, 234, 212, 0.15);
+            border: 1px solid #5eead4;
+            color: #5eead4;
+            padding: 0.3rem 1rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin-bottom: 1rem;
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            line-height: 1.2;
+            color: #5eead4;
+            margin-bottom: 0.8rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        h2 {
+            font-size: 1.6rem;
+            color: #5eead4;
+            margin: 2.8rem 0 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255,255,255,0.12);
+            scroll-margin-top: 1rem;
+        }
+        h3 { font-size: 1.2rem; color: #fcd34d; margin: 1.5rem 0 0.6rem; }
+
+        p, ul, ol, table, pre, blockquote { margin-bottom: 1rem; }
+        ul, ol { padding-left: 1.5rem; }
+        li { margin-bottom: 0.4rem; }
+        li > ul, li > ol, li > pre { margin-top: 0.5rem; }
+        strong { color: #fff; }
+        a { color: #7dd3fc; }
+
+        code {
+            font-family: Consolas, 'Courier New', monospace;
+            background: rgba(255, 255, 255, 0.08);
+            color: #ccfbf1;
+            padding: 0.1rem 0.35rem;
+            border-radius: 4px;
+            font-size: 0.92em;
+        }
+
+        pre {
+            position: relative;
+            background: #0d1117;
+            border: 1px solid rgba(94, 234, 212, 0.3);
+            border-radius: 8px;
+            padding: 1rem 1.2rem;
+            overflow-x: auto;
+        }
+        pre code {
+            background: none;
+            color: #c9f2c7;
+            padding: 0;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: rgba(94, 234, 212, 0.15);
+            border: 1px solid #5eead4;
+            color: #5eead4;
+            border-radius: 6px;
+            padding: 0.2rem 0.7rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+        }
+        .copy-btn:hover { background: rgba(94, 234, 212, 0.3); }
+
+        blockquote {
+            background: rgba(125, 211, 252, 0.08);
+            border-left: 4px solid #7dd3fc;
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+        }
+        blockquote p:last-child { margin-bottom: 0; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.95rem;
+            display: block;
+            overflow-x: auto;
+        }
+        th, td {
+            border: 1px solid rgba(255,255,255,0.15);
+            padding: 0.5rem 0.8rem;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: rgba(94, 234, 212, 0.18); color: #ccfbf1; }
+        tr:nth-child(even) td { background: rgba(255,255,255,0.03); }
+
+        pre.diagrama { border-style: dashed; }
+        pre.diagrama code { color: #e8edf2; }
+
+        .aviso, .tarea, .clave {
+            border-radius: 0 8px 8px 0;
+            padding: 0.8rem 1.2rem;
+            margin-bottom: 1rem;
+        }
+        .aviso { background: rgba(251, 191, 36, 0.1); border-left: 4px solid #fbbf24; }
+        .tarea { background: rgba(167, 139, 250, 0.12); border-left: 4px solid #a78bfa; }
+        .clave { background: rgba(74, 222, 128, 0.1); border-left: 4px solid #4ade80; }
+        .aviso p:last-child, .tarea p:last-child, .clave p:last-child,
+        .tarea ol:last-child, .tarea ul:last-child { margin-bottom: 0; }
+
+        .fuente { font-size: 0.85rem; color: #8b9aa8; }
+
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+            nav.toc { display: none; }
+            h1 { font-size: 1.9rem; }
+        }
+    </style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Índice"><div class="toc-title">En este caso</div></nav>
+<main>
+<span class="eyebrow">Caso · IA aplicada</span>
+<h1 id="inicio">¿Hay que entrenar un modelo? Caso: IA para revisar siniestros</h1>
+<p><strong>Autor:</strong> Pablo Pedernera · <strong>Nivel:</strong> introductorio, no hace falta saber ML · <strong>Tiempo estimado:</strong> 30 minutos de lectura y 2 horas de tarea</p>
+<blockquote>
+<p>Cuando una empresa decide "incorporar IA", la primera idea suele ser <strong>entrenar un modelo
+propio</strong> y, para eso, <strong>contratar GPU</strong>. Casi nunca es el mejor primer paso: es caro,
+lento y necesita datos y experiencia que la empresa no tiene. Este caso propone otro camino:
+empezar por lo más barato, <strong>medir</strong>, y subir de escalón solo cuando los números lo piden.</p>
+</blockquote>
+
+<h2 id="como-usarla">Cómo usar esta guía</h2>
+<ol>
+<li>Leé <a href="#el-caso">el caso</a> y los <a href="#conceptos">conceptos mínimos</a>.</li>
+<li>Hacé <a href="#tarea">la tarea</a> en grupo <strong>antes</strong> de leer la propuesta. La gracia
+está en discutirla sin conocer la respuesta.</li>
+<li>Recién después, leé <a href="#escalera">la propuesta</a> y comparala con lo que decidieron.
+No es la única respuesta correcta: si el grupo llegó a otra cosa y la puede justificar con
+datos, costos y riesgos, vale.</li>
+</ol>
+<p>La empresa y los números son <strong>ficticios</strong>. Los problemas no: son los que aparecen en
+cualquier proyecto de este tipo.</p>
+
+<h2 id="el-caso">El caso</h2>
+<p><strong>Litoral Peritajes</strong> (empresa ficticia) investiga siniestros de autos para varias
+aseguradoras. Cuando alguien denuncia un robo de ruedas, una rotura de cristales o un choque, la
+aseguradora le pasa el caso, y un <strong>verificador</strong> revisa la denuncia, las fotos y los
+antecedentes, y escribe un <strong>informe con un dictamen</strong>: el siniestro es genuino, es un
+fraude o quedó dudoso.</p>
+
+<h3>Lo que tienen</h3>
+<ul>
+<li><strong>Unos 600 casos nuevos por mes</strong>, que revisan 8 verificadores.</li>
+<li><strong>Un histórico de 8 años</strong>, con unos 40.000 legajos. Cada legajo tiene:
+<ul>
+<li>la <strong>denuncia</strong>: el relato del asegurado, la fecha, el lugar y los datos del vehículo;</li>
+<li>las <strong>fotos</strong> del siniestro y, a veces, las de la inspección previa del vehículo
+(cuando se contrató el seguro);</li>
+<li>el <strong>informe del verificador</strong>, en texto libre, que termina con el dictamen.</li>
+</ul></li>
+<li>Alrededor del <strong>4 % de los casos</strong> terminaron dictaminados como fraude.</li>
+</ul>
+
+<h3>Lo que pasó</h3>
+<p>En los últimos meses empezaron a llegar fotos <strong>retocadas o generadas con IA</strong>. Dos
+ejemplos (inventados, pero del tipo de los reales):</p>
+<ul>
+<li>En la denuncia de robo de una rueda, la foto muestra la maza con cinco espárragos. En la
+inspección de hace un año, la llanta de ese auto tenía cuatro tuercas.</li>
+<li>En la denuncia de rotura de un parabrisas, el vidrio tiene una oblea que no está en las fotos
+de la inspección hecha supuestamente la misma semana.</li>
+</ul>
+<p>En los dos casos, lo que delató el fraude fue una <strong>incoherencia física</strong> que vio una
+persona atenta. Las fotos habían llegado <strong>por WhatsApp</strong>, que borra los metadatos (fecha,
+dispositivo, rastros de edición), así que no había nada más que mirar.</p>
+
+<h3>Lo que se propuso en la reunión</h3>
+<p>La dirección quiere "incorporar IA a los informes". En la reunión con el equipo de desarrollo,
+donde nadie tiene experiencia en ML, aparecieron tres ideas:</p>
+<table>
+<thead><tr><th></th><th>Propuesta</th><th>Quién la defendió</th></tr></thead>
+<tbody>
+<tr><td><strong>A</strong></td><td>"Entrenemos un modelo con los 40.000 legajos. Contratamos GPU en la nube y en unos meses lo tenemos."</td><td>Un desarrollador que hizo un curso de redes neuronales.</td></tr>
+<tr><td><strong>B</strong></td><td>"Usemos un modelo de IA que ya existe: le pasamos las fotos y el relato con instrucciones claras, y que marque lo raro."</td><td>Una verificadora que lo probó a mano con un chat de IA.</td></tr>
+<tr><td><strong>C</strong></td><td>"Compremos un producto que detecte imágenes hechas con IA."</td><td>El gerente, que vio una publicidad.</td></tr>
+</tbody>
+</table>
+<p>La dirección pide una recomendación fundada: qué hacer, cuánto cuesta, cuánto tarda y cómo
+se va a saber si funciona.</p>
+
+<h2 id="conceptos">Conceptos mínimos</h2>
+<table>
+<thead><tr><th>Término</th><th>Qué es, en una línea</th></tr></thead>
+<tbody>
+<tr><td><strong>Modelo fundacional</strong></td><td>Un modelo grande ya entrenado por un proveedor (Google, Anthropic, Amazon, OpenAI…) con muchísimos datos. Se usa por API y se paga por uso. Los <strong>multimodales</strong> entienden texto e imágenes.</td></tr>
+<tr><td><strong>Prompt</strong></td><td>Las instrucciones que se le dan al modelo en cada consulta: el rol, qué buscar y en qué formato responder.</td></tr>
+<tr><td><strong>Salida estructurada</strong></td><td>Pedirle al modelo que responda en un formato fijo (por ejemplo, JSON) para que un sistema lo pueda procesar.</td></tr>
+<tr><td><strong>Ejemplos en el prompt</strong> (<em>few-shot</em>)</td><td>Incluir en la consulta algunos casos resueltos para que el modelo entienda el criterio. No cambia el modelo.</td></tr>
+<tr><td><strong>RAG</strong></td><td>Buscar automáticamente en una base propia los casos o documentos parecidos y pasárselos al modelo junto con la consulta.</td></tr>
+<tr><td><strong>Entrenar</strong></td><td>Ajustar los parámetros de un modelo con datos etiquetados. <strong>Desde cero</strong>: un modelo nuevo. <strong><em>Fine-tuning</em></strong>: ajustar uno existente con casos propios.</td></tr>
+<tr><td><strong>Etiqueta</strong></td><td>La respuesta correcta de cada caso del histórico (acá, el dictamen).</td></tr>
+<tr><td><strong>Conjunto de evaluación</strong></td><td>Casos con etiqueta conocida que se usan solo para medir, nunca para enseñarle al sistema.</td></tr>
+<tr><td><strong>Fuga de datos</strong></td><td>Cuando la entrada del sistema contiene, directa o indirectamente, la respuesta. El sistema parece acertar, pero en la realidad no funciona.</td></tr>
+<tr><td><strong>Precisión y <em>recall</em></strong></td><td>De lo que el sistema marcó como sospechoso, ¿cuánto lo era? (precisión). De todo lo sospechoso que había, ¿cuánto marcó? (<em>recall</em>).</td></tr>
+<tr><td><strong>GPU</strong></td><td>Procesador que acelera el entrenamiento. Para <strong>usar</strong> un modelo fundacional por API no hace falta: la pone el proveedor.</td></tr>
+</tbody>
+</table>
+
+<h2 id="tarea">La tarea</h2>
+<div class="tarea">
+<p><strong>En grupos de 3 o 4, antes de leer la propuesta.</strong> Entregan un documento de 2 a 3
+páginas con un diagrama, y lo presentan en 10 minutos.</p>
+<ol>
+<li><strong>El problema.</strong> ¿Qué decide exactamente el sistema y qué decide una persona? ¿Qué
+error es más caro: marcar como sospechoso un caso genuino o dejar pasar un fraude? ¿Por qué?</li>
+<li><strong>Los datos.</strong> Del legajo, ¿qué puede usar el sistema como <strong>entrada</strong> y qué
+es la <strong>etiqueta</strong>? Busquen al menos una forma en que se podría colar una <strong>fuga de
+datos</strong>. ¿Qué problemas pueden tener las etiquetas del histórico?</li>
+<li><strong>Las tres propuestas.</strong> Para A, B y C estimen: qué datos necesitan, cuánto tardan
+hasta el primer resultado útil, qué cuestan (en dinero, en tiempo y en personas) y qué riesgo
+tienen. Elijan una, o una combinación, y justifiquen.</li>
+<li><strong>La medición.</strong> ¿Cómo van a saber si funciona? ¿Con cuántos casos, qué medirían y
+qué resultado sería "suficiente" para ponerlo en uso? ¿Contra qué lo comparan?</li>
+<li><strong>El flujo.</strong> Diagramen el recorrido de un siniestro desde la denuncia hasta el
+informe firmado. Marquen dónde interviene la IA y dónde una persona.</li>
+<li><strong>Los riesgos.</strong> Datos personales, envío de fotos a un proveedor externo, errores
+del modelo, sesgos. ¿Qué harían con cada uno?</li>
+</ol>
+</div>
+<div class="aviso">
+<p><strong>Desde acá empieza la propuesta.</strong> Si todavía no hicieron la tarea, frenen la
+lectura acá.</p>
+</div>
+
+<h2 id="escalera">La escalera: de lo más barato a lo más caro</h2>
+<p>En lugar de elegir "el modelo" de entrada, conviene pensar en <strong>escalones</strong>. Se
+arranca abajo, se mide, y se sube solo si lo de abajo no alcanza. Cada escalón suma a los
+anteriores, no los reemplaza.</p>
+<table>
+<thead><tr><th>Escalón</th><th>Qué es</th><th>Datos que necesita</th><th>Primer resultado</th><th>GPU</th></tr></thead>
+<tbody>
+<tr><td><strong>0. Proceso</strong></td><td>Pedir las fotos <strong>originales</strong>: como documento, por mail o por un formulario de carga, no como foto de WhatsApp.</td><td>Ninguno</td><td>Días</td><td>No</td></tr>
+<tr><td><strong>1. Herramientas existentes</strong></td><td>Leer metadatos (EXIF) y marcas de procedencia de imágenes generadas con IA (C2PA, SynthID).</td><td>Ninguno</td><td>Días</td><td>No</td></tr>
+<tr><td><strong>2. Modelo fundacional con un buen prompt</strong></td><td>Un modelo multimodal compara fotos y relato, y devuelve los hallazgos en JSON.</td><td>Para usarlo, ninguno. Para medirlo, unas decenas a cientos de casos resueltos.</td><td>Semanas</td><td>No</td></tr>
+<tr><td><strong>3. Con casos del histórico</strong></td><td>Se le pasan al modelo ejemplos resueltos o casos parecidos (<em>few-shot</em> o RAG).</td><td>El histórico ordenado y con metadatos.</td><td>1 a 2 meses</td><td>No</td></tr>
+<tr><td><strong>4. <em>Fine-tuning</em></strong></td><td>Ajustar un modelo existente con casos propios.</td><td>Cientos a miles de casos etiquetados con un criterio parejo.</td><td>Meses</td><td>Sí, o un servicio administrado</td></tr>
+<tr><td><strong>5. Modelo desde cero</strong></td><td>Diseñar y entrenar un modelo propio.</td><td>Muchísimos datos, y gente con experiencia en ML.</td><td>Muchos meses</td><td>Sí, mucha</td></tr>
+</tbody>
+</table>
+<p>La propuesta <strong>B</strong> es el escalón 2. La <strong>A</strong> es el 5, o con suerte el 4. La
+<strong>C</strong> es parte del 1: sirve, pero no alcanza sola (ver más abajo).</p>
+<div class="clave">
+<p><strong>Regla práctica:</strong> no se sube de escalón por intuición, sino cuando la medición
+del escalón actual muestra que no alcanza. La primera regla de las
+<a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Reglas de ML de Google</a>
+va en la misma línea: no tener miedo de lanzar un producto sin machine learning.</p>
+</div>
+
+<h2 id="por-que-no-entrenar">Por qué no empezar entrenando</h2>
+<ol>
+<li><strong>El problema no es de patrones de píxeles, es de razonamiento.</strong> "Esta llanta tenía
+cuatro tuercas y ahora tiene cinco" exige comparar fotos y saber cómo es un auto. Eso es justo
+lo que hacen bien los modelos multimodales actuales. Un modelo entrenado desde cero con 40.000
+legajos no aprende eso: aprende atajos.</li>
+<li><strong>Hay muy pocos ejemplos de lo que importa.</strong> El 4 % de 40.000 son unos 1.600 fraudes,
+de todo tipo y en 8 años. Fraudes <strong>con fotos hechas con IA</strong> hay un puñado, porque es un
+fenómeno de los últimos meses. No hay con qué entrenar eso.</li>
+<li><strong>Los generadores de imágenes cambian cada pocos meses.</strong> Un detector propio queda
+viejo enseguida y hay que reentrenarlo. Los proveedores de modelos fundacionales hacen ese
+trabajo y lo pagan ellos.</li>
+<li><strong>Sin evaluación, la GPU es gasto a ciegas.</strong> Si no hay un conjunto de evaluación y
+una línea de base, después de meses de entrenamiento nadie puede decir si el modelo es mejor
+que un prompt bien escrito.</li>
+<li><strong>Las etiquetas no son tan buenas como parecen.</strong> El dictamen está en texto libre,
+hay casos "dudosos", cada verificador tiene su criterio, y un fraude que nadie detectó quedó
+etiquetado como genuino. Entrenar con eso es enseñarle al modelo esos mismos errores.</li>
+</ol>
+
+<h3>¿Y comprar un detector (propuesta C)?</h3>
+<p>Los detectores de marcas de IA (como SynthID, de Google, o los que leen credenciales C2PA)
+dan un indicio fuerte cuando <strong>encuentran</strong> una marca. Pero que <strong>no encuentren</strong>
+nada no prueba nada: la imagen pudo hacerse con una herramienta que no deja marca, o perderla
+al reenviarse por WhatsApp o al sacarle una captura de pantalla. Son un escalón útil, no la
+solución.</p>
+
+<h2 id="historico">El histórico sirve para medir, no para entrenar</h2>
+<p>Este es el cambio de mirada más importante del caso. Los 40.000 legajos no son "material para
+entrenar": son <strong>la vara para medir</strong> cualquier propuesta.</p>
+
+<h3>Armar el conjunto de evaluación</h3>
+<ul>
+<li>Elegir unos <strong>200 a 400 casos recientes</strong>, con todos los fraudes de fotos adulteradas
+que haya y una muestra de fraudes de otro tipo, de casos genuinos y de casos "dudosos".</li>
+<li>Que dos verificadores revisen las etiquetas y anoten <strong>qué</strong> los llevó al dictamen. Esos
+motivos sirven después para ver si el sistema encuentra lo mismo.</li>
+<li><strong>Anonimizar</strong>: sacar nombres, DNI, teléfonos y patentes del texto, y tapar las patentes
+y caras de las fotos si se van a mandar a un proveedor externo.</li>
+<li>Guardarlo aparte, y <strong>no</strong> usar esos casos como ejemplos en el prompt (escalón 3): si
+el sistema los ve antes, la medición deja de valer.</li>
+</ul>
+
+<h3>Cuidado con la fuga de datos</h3>
+<p>El sistema solo puede recibir lo que se sabe <strong>en el momento de la denuncia</strong>: el relato,
+las fotos, los datos del vehículo, la inspección previa. Nunca:</p>
+<ul>
+<li>el informe del verificador, ni siquiera una parte ("se solicitó ampliación…", "se citó al
+asegurado…" ya insinúan sospecha);</li>
+<li>campos que se completan después (monto pagado, estado del reclamo, abogado asignado);</li>
+<li>el nombre del verificador, si algunos se especializan en casos sospechosos.</li>
+</ul>
+<p>Si algo de esto se cuela, el sistema "acierta" en la prueba y falla en la realidad.</p>
+
+<h3>Qué medir</h3>
+<p>Con un 4 % de fraudes, el porcentaje de aciertos engaña. Un ejemplo con 1.000 casos, 40 de
+ellos fraudes:</p>
+<table>
+<thead><tr><th>Sistema</th><th>Aciertos</th><th>Fraudes marcados</th><th>Falsas alarmas</th><th>Precisión</th><th><em>Recall</em></th></tr></thead>
+<tbody>
+<tr><td>Dice siempre "genuino"</td><td>96 %</td><td>0 de 40</td><td>0</td><td>—</td><td>0 %</td></tr>
+<tr><td>Sistema X</td><td>93 %</td><td>30 de 40</td><td>60</td><td>33 %</td><td>75 %</td></tr>
+</tbody>
+</table>
+<p>El primero tiene más aciertos y no sirve para nada. El segundo manda 90 casos a revisión
+detallada, y en ellos están 30 de los 40 fraudes. Si una revisión detallada lleva una hora,
+¿conviene? Esa pregunta la responde el negocio, no el modelo. Por eso la
+<a href="#tarea">tarea</a> pide decidir antes qué error es más caro.</p>
+<p>Y siempre comparar contra la <strong>línea de base</strong>: lo que hoy detectan los verificadores
+solos.</p>
+
+<h2 id="flujo">El flujo propuesto</h2>
+<pre class="diagrama"><code> Denuncia
+    │
+    ▼
+ Recepción ─────────── pide fotos originales (escalón 0)
+    │
+    ▼
+ Controles automáticos ─ metadatos EXIF, marcas C2PA / SynthID (escalón 1)
+    │
+    ▼
+ Revisión de coherencia ─ modelo multimodal: fotos + relato + inspección previa
+    │                     (escalón 2; con casos parecidos del histórico, escalón 3)
+    │                     devuelve hallazgos en JSON
+    ▼
+ Panel del verificador ── ve los hallazgos, las fotos marcadas y el porqué
+    │
+    ▼
+ Decisión humana ──────── confirma o descarta cada hallazgo y firma el dictamen
+    │
+    ▼
+ Registro ─────────────── qué dijo el sistema y qué decidió la persona
+    │
+    └──▶ cada mes: medir otra vez contra el conjunto de evaluación y los casos nuevos</code></pre>
+<p>Tres principios atraviesan todo el flujo:</p>
+<ul>
+<li>El resultado es un <strong>indicio para revisión humana</strong> ("con indicios" o "sin indicios
+encontrados"), <strong>nunca</strong> un veredicto. "Sin indicios" no quiere decir "genuino".</li>
+<li>Cada hallazgo dice <strong>qué foto, qué se ve y por qué es raro</strong>, para que el verificador lo
+compruebe con sus ojos.</li>
+<li>Lo que decide el verificador se guarda: con el tiempo es el mejor material para medir y,
+si algún día hace falta, para subir de escalón.</li>
+</ul>
+
+<h3>Un prompt de partida</h3>
+<p>Este es el núcleo del escalón 2. Hay que ajustarlo con el conjunto de evaluación: no se escribe
+una vez, se itera.</p>
+<pre><code>Sos perito de seguros automotor. Te paso fotos de un siniestro de [tipo: robo de ruedas /
+rotura de cristal / choque] de un [marca, modelo, año]. Las fotos 1 a [n] son de la
+inspección del [fecha]; las fotos [n+1] a [m] son de la denuncia del [fecha].
+El relato del asegurado es: "[relato]".
+
+Buscá incoherencias que indiquen que alguna foto fue editada o generada con IA, que no
+corresponde a la fecha declarada o que no coincide con el relato. Revisá en particular:
+- piezas que deberían coincidir entre fotos (tuercas, llantas, color, accesorios, daños previos);
+- elementos que aparecen o desaparecen entre fotos (obleas, calcomanías, etiquetas);
+- si lo que se ve coincide con lo que lleva ese modelo de auto;
+- luz, sombras y reflejos coherentes con la escena;
+- deformaciones típicas de IA (texto inventado, piezas fusionadas, simetrías raras).
+
+Respondé solo con un JSON con esta forma:
+{"hallazgos": [{"foto": n, "que_se_ve": "...", "por_que_es_incoherente": "...",
+  "confianza": "alta|media|baja"}], "resumen": "con indicios|sin indicios encontrados"}
+Si no encontrás nada, devolvé la lista vacía. No concluyas que una foto es auténtica.</code></pre>
+
+<h3>Cuánto cuesta</h3>
+<p>Los modelos fundacionales cobran por cantidad de texto e imágenes procesados (tokens). Para
+estimar:</p>
+<pre class="diagrama"><code> costo por caso  ≈  (tokens del prompt + tokens de las fotos + tokens de la respuesta) × precio
+ costo por mes   ≈  costo por caso × 600 casos</code></pre>
+<p>Con los precios actuales de los modelos multimodales medianos, un caso con una decena de fotos
+suele quedar en el orden de los <strong>centavos de dólar</strong>. Hay que hacer la cuenta con la
+calculadora de precios del proveedor elegido y compararla con el costo de una hora de
+verificador. Del otro lado: un proyecto de entrenamiento lleva meses de trabajo de varias
+personas, más las horas de GPU, antes de saber si sirve.</p>
+
+<h2 id="nubes">Equivalencias en cada nube</h2>
+<p>La guía es neutral: el mismo flujo se puede armar en cualquiera de las tres nubes grandes.
+Los nombres de los servicios cambian seguido, así que conviene verificarlos en la documentación
+actual antes de elegir.</p>
+<table>
+<thead><tr><th>Pieza</th><th>Google Cloud</th><th>AWS</th><th>Azure</th></tr></thead>
+<tbody>
+<tr><td>Modelo multimodal por API (escalón 2)</td><td><a href="https://ai.google.dev/gemini-api/docs">Gemini API</a> o Vertex AI</td><td><a href="https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html">Amazon Bedrock</a> (Claude, Amazon Nova y otros)</td><td><a href="https://learn.microsoft.com/azure/ai-foundry/">Azure AI Foundry</a></td></tr>
+<tr><td>Búsqueda de casos parecidos (escalón 3)</td><td>Vertex AI Vector Search</td><td>Bedrock Knowledge Bases</td><td>Azure AI Search</td></tr>
+<tr><td><em>Fine-tuning</em> administrado (escalón 4)</td><td>Ajuste de modelos en Vertex AI</td><td>Modelos personalizados en Bedrock</td><td><em>Fine-tuning</em> en Azure AI Foundry</td></tr>
+<tr><td>Entrenamiento propio con GPU (escalón 5)</td><td>Vertex AI Training</td><td>Amazon SageMaker</td><td>Azure Machine Learning</td></tr>
+</tbody>
+</table>
+<p>Las marcas de procedencia no dependen de la nube: <a href="https://c2pa.org/">C2PA</a> es un
+estándar abierto (hay herramientas libres para leerlo, como
+<a href="https://github.com/contentauth/c2patool">c2patool</a>) y
+<a href="https://deepmind.google/technologies/synthid/">SynthID</a> es la marca de agua de Google.</p>
+<div class="aviso">
+<p>Fijense que <strong>GPU</strong> y <strong>SageMaker</strong> (o sus equivalentes) aparecen recién en
+el último escalón. Para los escalones 2 y 3 no hace falta contratar ningún servidor con GPU.</p>
+</div>
+
+<h2 id="cuando-si">Cuándo sí tendría sentido entrenar</h2>
+<p>La propuesta no es "nunca entrenar", sino "entrenar cuando hay con qué y para qué". Tiene
+sentido pensar en el escalón 4 si se dan <strong>todas</strong> estas condiciones:</p>
+<ul>
+<li>el escalón 3 se midió con el conjunto de evaluación y no alcanza, y se sabe <strong>en qué</strong>
+falla;</li>
+<li>hay cientos o miles de casos etiquetados con un criterio parejo, idealmente los que fue
+corrigiendo el verificador con el sistema en uso;</li>
+<li>el problema es estable (no cambia cada tres meses);</li>
+<li>el volumen es tan alto que el costo por consulta del modelo fundacional supera el de mantener
+uno propio;</li>
+<li>hay alguien en el equipo, o contratado, que sabe evaluar y mantener un modelo.</li>
+</ul>
+
+<h2 id="riesgos">Riesgos y cuidados</h2>
+<table>
+<thead><tr><th>Riesgo</th><th>Qué hacer</th></tr></thead>
+<tbody>
+<tr><td>Datos personales de asegurados (nombres, DNI, patentes, caras)</td><td>Anonimizar lo que no haga falta. Revisar la <a href="https://www.argentina.gob.ar/normativa/nacional/ley-25326-64790">Ley 25.326</a> de protección de datos personales y avisar en el formulario de denuncia que las fotos se procesan con herramientas automáticas.</td></tr>
+<tr><td>Fotos de clientes en un proveedor externo</td><td>Usar cuentas de la empresa, no personales. Leer las condiciones del servicio: si guarda los datos, si los usa para entrenar y en qué región los procesa.</td></tr>
+<tr><td>El modelo ve problemas que no existen, o no ve los que sí</td><td>Cada hallazgo se comprueba a ojo. "Sin indicios" no es un aval. Medir los dos tipos de error todos los meses.</td></tr>
+<tr><td>El sistema se vuelve la excusa ("lo dijo la IA")</td><td>El dictamen lo firma una persona, que deja escrito por qué confirma o descarta cada hallazgo.</td></tr>
+<tr><td>Sesgos (zonas, tipos de vehículo, perfiles de asegurado)</td><td>Mirar los resultados por grupo en el conjunto de evaluación. No pasarle al modelo datos que no hacen falta para ver incoherencias en las fotos.</td></tr>
+</tbody>
+</table>
+
+<h2 id="cierre">Para la puesta en común</h2>
+<p>Después de leer la propuesta, cada grupo responde en 5 minutos:</p>
+<ul>
+<li>¿En qué coincidió su recomendación con la escalera? ¿En qué no, y por qué?</li>
+<li>¿Encontraron fugas de datos o riesgos que acá no aparecen?</li>
+<li>Si la dirección les diera un mes y un presupuesto chico, ¿qué harían en la primera semana?</li>
+</ul>
+
+<h2 id="referencias">Referencias</h2>
+<ul>
+<li>Martin Zinkevich, <a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Reglas de machine learning</a> (Google).</li>
+<li><a href="https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall">Exactitud, precisión y <em>recall</em></a>, del curso intensivo de ML de Google.</li>
+<li><a href="https://c2pa.org/">C2PA</a> · <a href="https://github.com/contentauth/c2patool">c2patool</a> · <a href="https://deepmind.google/technologies/synthid/">SynthID</a></li>
+<li>Documentación de <a href="https://ai.google.dev/gemini-api/docs">Gemini API</a>, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html">Amazon Bedrock</a> y <a href="https://learn.microsoft.com/azure/ai-foundry/">Azure AI Foundry</a>.</li>
+<li><a href="https://www.argentina.gob.ar/normativa/nacional/ley-25326-64790">Ley 25.326 de Protección de los Datos Personales</a>.</li>
+</ul>
+<p class="fuente">Caso ficticio, armado el 22/12/2026 a partir de problemas reales del rubro. Los volúmenes, porcentajes y la estimación de costos son ilustrativos. Los nombres de servicios de cada nube se tomaron de su documentación y pueden cambiar.</p>
+</main>
+</div>
+<script>
+    // Índice lateral a partir de los h2
+    const toc = document.querySelector('nav.toc');
+    const headings = [...document.querySelectorAll('main h2')];
+    headings.forEach(h => {
+        const a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent;
+        toc.appendChild(a);
+    });
+    const links = [...toc.querySelectorAll('a')];
+    window.addEventListener('scroll', () => {
+        let actual = headings[0];
+        headings.forEach(h => { if (h.getBoundingClientRect().top < 120) actual = h; });
+        links.forEach(a => a.classList.toggle('active', a.hash === '#' + actual.id));
+    });
+
+    // Los links a otras páginas abren en una pestaña nueva (la guía se puede ver embebida)
+    document.querySelectorAll('main a[href]:not([href^="#"])').forEach(a => {
+        a.target = '_blank';
+        a.rel = 'noopener';
+    });
+
+    // Botón para copiar cada bloque de código
+    document.querySelectorAll('pre:not(.diagrama)').forEach(pre => {
+        const btn = document.createElement('button');
+        btn.className = 'copy-btn';
+        btn.textContent = 'Copiar';
+        btn.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(pre.querySelector('code').innerText);
+                btn.textContent = '¡Copiado!';
+            } catch (e) {
+                btn.textContent = 'Seleccioná y copiá';
+            }
+            setTimeout(() => btn.textContent = 'Copiar', 1500);
+        });
+        pre.appendChild(btn);
+    });
+</script>
+</body>
+</html>
