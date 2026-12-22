@@ -326,7 +326,7 @@ va en la misma línea: no tener miedo de lanzar un producto sin machine learning
 <li><strong>El problema no es de patrones de píxeles, es de razonamiento.</strong> "Esta llanta tenía
 cuatro tuercas y ahora tiene cinco" exige comparar fotos y saber cómo es un auto. Eso es justo
 lo que hacen bien los modelos multimodales actuales. Un modelo entrenado desde cero con 40.000
-legajos no aprende eso: aprende atajos.</li>
+legajos no aprende eso: aprende <a href="#atajos">atajos</a>.</li>
 <li><strong>Hay muy pocos ejemplos de lo que importa.</strong> El 4 % de 40.000 son unos 1.600 fraudes,
 de todo tipo y en 8 años. Fraudes <strong>con fotos hechas con IA</strong> hay un puñado, porque es un
 fenómeno de los últimos meses. No hay con qué entrenar eso.</li>
@@ -340,6 +340,37 @@ que un prompt bien escrito.</li>
 hay casos "dudosos", cada verificador tiene su criterio, y un fraude que nadie detectó quedó
 etiquetado como genuino. Entrenar con eso es enseñarle al modelo esos mismos errores.</li>
 </ol>
+
+<h3 id="atajos">¿Qué es un "atajo"?</h3>
+<p>Un modelo entrenado con el histórico busca cualquier dato que aparezca <strong>casualmente</strong>
+junto con la etiqueta, y se aferra a él en lugar de aprender lo que de verdad distingue un fraude.
+En la prueba parece que acierta. En la realidad falla en cuanto cambia esa casualidad. En inglés
+se llama <em>shortcut learning</em>. Tres ejemplos en este caso:</p>
+<table>
+<thead><tr><th>En el histórico…</th><th>El modelo aprende…</th><th>En la realidad…</th></tr></thead>
+<tbody>
+<tr><td>Muchos fraudes llegaron por WhatsApp (fotos comprimidas, sin metadatos), y muchos casos genuinos traen fotos del inspector.</td><td>"Foto comprimida = fraude".</td><td>Un jubilado con un robo real manda las fotos por WhatsApp y queda marcado. Un estafador que manda el archivo original retocado pasa limpio.</td></tr>
+<tr><td>Cuando un caso parecía raro, el verificador pedía más fotos. Los fraudes tienen en promedio 15 fotos y los genuinos 5.</td><td>"Muchas fotos = fraude".</td><td>Esas fotos son una <strong>consecuencia</strong> de la sospecha: cuando entra la denuncia, todavía no existen. Es una <a href="#historico">fuga de datos</a> disfrazada.</td></tr>
+<tr><td>Las fotos hechas con IA son de los últimos meses, sacadas con celulares nuevos y con más resolución.</td><td>"Foto moderna = fraude".</td><td>Con 8 años de legajos, casi todo lo que el modelo "sabe" de la IA es en realidad "año 2026". Cualquier foto nueva y nítida resulta sospechosa.</td></tr>
+</tbody>
+</table>
+<p>No es un riesgo teórico: pasó en investigaciones publicadas.</p>
+<ul>
+<li><strong>Neumonía en radiografías</strong> (<a href="https://doi.org/10.1371/journal.pmed.1002683">Zech y otros, 2018</a>):
+el modelo aprendió a reconocer <strong>el hospital</strong> por marcas en la placa. Como en uno de los hospitales
+había más casos, "este hospital" pasó a significar "neumonía".</li>
+<li><strong>Cáncer de piel</strong> (<a href="https://doi.org/10.1001/jamadermatol.2019.1735">Winkler y otros, 2019</a>):
+los dermatólogos marcan con fibrón las lesiones que les parecen sospechosas antes de fotografiarlas, y el modelo aprendió
+"marca de fibrón = maligno".</li>
+</ul>
+<p>El escalón 2 esquiva buena parte de esto: al modelo fundacional no se le enseña con el histórico, se
+le dice qué buscar ("compará las tuercas"), y cada hallazgo viene con <strong>qué foto, qué se ve y por
+qué</strong>. Si se apoya en algo absurdo, el verificador lo ve enseguida. Un modelo entrenado desde
+cero da un número, 0,87, sin explicación.</p>
+<p>Igual hay que medir, y la medición sirve para cazar atajos: probar con casos <strong>más nuevos</strong>
+que los usados para ajustar, mirar los resultados <strong>por grupo</strong> (WhatsApp contra originales)
+y hacer pruebas contrafactuales. Por ejemplo, comprimir la misma foto: si cambia el veredicto,
+hay un atajo.</p>
 
 <h3 id="detector">¿Y comprar un detector (propuesta C)?</h3>
 <p>Los detectores de marcas de IA (como SynthID, de Google, o los que leen credenciales C2PA)
@@ -517,6 +548,7 @@ uno propio;</li>
 <ul>
 <li>Martin Zinkevich, <a href="https://developers.google.com/machine-learning/guides/rules-of-ml">Reglas de machine learning</a> (Google).</li>
 <li><a href="https://developers.google.com/machine-learning/crash-course/classification/accuracy-precision-recall">Exactitud, precisión y <em>recall</em></a>, del curso intensivo de ML de Google.</li>
+<li>Atajos: Zech y otros, <a href="https://doi.org/10.1371/journal.pmed.1002683">"Variable generalization performance of a deep learning model to detect pneumonia in chest radiographs"</a>, <em>PLOS Medicine</em>, 2018 · Winkler y otros, <a href="https://doi.org/10.1001/jamadermatol.2019.1735">"Association between surgical skin markings in dermoscopic images and diagnostic performance of a deep learning convolutional neural network for melanoma recognition"</a>, <em>JAMA Dermatology</em>, 2019.</li>
 <li><a href="https://c2pa.org/">C2PA</a> · <a href="https://github.com/contentauth/c2patool">c2patool</a> · <a href="https://deepmind.google/technologies/synthid/">SynthID</a></li>
 <li>Documentación de <a href="https://ai.google.dev/gemini-api/docs">Gemini API</a>, <a href="https://docs.aws.amazon.com/bedrock/latest/userguide/what-is-bedrock.html">Amazon Bedrock</a> y <a href="https://learn.microsoft.com/azure/ai-foundry/">Azure AI Foundry</a>.</li>
 <li><a href="https://www.argentina.gob.ar/normativa/nacional/ley-25326-64790">Ley 25.326 de Protección de los Datos Personales</a>.</li>
