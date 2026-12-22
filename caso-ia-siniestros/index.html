@@ -235,7 +235,7 @@ de la inspección hecha supuestamente la misma semana.</li>
 persona atenta. Las fotos habían llegado <strong>por WhatsApp</strong>, que borra los metadatos (fecha,
 dispositivo, rastros de edición), así que no había nada más que mirar.</p>
 
-<h3>Lo que se propuso en la reunión</h3>
+<h3 id="propuestas">Lo que se propuso en la reunión</h3>
 <p>La dirección quiere "incorporar IA a los informes". En la reunión con el equipo de desarrollo,
 donde nadie tiene experiencia en ML, aparecieron tres ideas:</p>
 <table>
@@ -308,8 +308,12 @@ anteriores, no los reemplaza.</p>
 <tr><td><strong>5. Modelo desde cero</strong></td><td>Diseñar y entrenar un modelo propio.</td><td>Muchísimos datos, y gente con experiencia en ML.</td><td>Muchos meses</td><td>Sí, mucha</td></tr>
 </tbody>
 </table>
-<p>La propuesta <strong>B</strong> es el escalón 2. La <strong>A</strong> es el 5, o con suerte el 4. La
-<strong>C</strong> es parte del 1: sirve, pero no alcanza sola (ver más abajo).</p>
+<p>¿Dónde quedan las <a href="#propuestas">tres propuestas de la reunión</a>?</p>
+<ul>
+<li><strong>A</strong>, "entrenemos un modelo con los 40.000 legajos y GPU en la nube": es el escalón 5, o con suerte el 4.</li>
+<li><strong>B</strong>, "usemos un modelo que ya existe, con instrucciones claras": es el escalón 2.</li>
+<li><strong>C</strong>, "compremos un producto que detecte imágenes hechas con IA": es parte del escalón 1. Sirve, pero no alcanza sola (<a href="#detector">ver más abajo</a>).</li>
+</ul>
 <div class="clave">
 <p><strong>Regla práctica:</strong> no se sube de escalón por intuición, sino cuando la medición
 del escalón actual muestra que no alcanza. La primera regla de las
@@ -337,7 +341,7 @@ hay casos "dudosos", cada verificador tiene su criterio, y un fraude que nadie d
 etiquetado como genuino. Entrenar con eso es enseñarle al modelo esos mismos errores.</li>
 </ol>
 
-<h3>¿Y comprar un detector (propuesta C)?</h3>
+<h3 id="detector">¿Y comprar un detector (propuesta C)?</h3>
 <p>Los detectores de marcas de IA (como SynthID, de Google, o los que leen credenciales C2PA)
 dan un indicio fuerte cuando <strong>encuentran</strong> una marca. Pero que <strong>no encuentren</strong>
 nada no prueba nada: la imagen pudo hacerse con una herramienta que no deja marca, o perderla
