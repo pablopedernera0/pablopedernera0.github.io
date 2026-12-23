@@ -158,20 +158,23 @@
     <table>
         <tr><th>Plan</th><th>Para</th><th>Lo que lo distingue</th></tr>
         <tr><td><strong>Basic</strong></td><td>Todos (gratis)</td><td>Documentación, foros, verificaciones básicas de Trusted Advisor, AWS Health. Sin soporte técnico por casos</td></tr>
-        <tr><td><strong>Developer</strong></td><td>Pruebas y desarrollo</td><td>Consultas técnicas por mail en horario laboral</td></tr>
-        <tr><td><strong>Business</strong></td><td>Cargas de producción</td><td>Atención 24/7 por teléfono, chat y mail; todas las verificaciones de Trusted Advisor; respuesta en menos de 1 hora si producción está caída</td></tr>
-        <tr><td><strong>Enterprise On-Ramp</strong></td><td>Producción y cargas críticas</td><td>Respuesta en menos de 30 minutos ante cargas críticas caídas; acceso a un grupo de gerentes técnicos de cuenta</td></tr>
-        <tr><td><strong>Enterprise</strong></td><td>Cargas críticas para el negocio</td><td><strong>Gerente técnico de cuenta (TAM) asignado</strong>; respuesta en menos de 15 minutos ante cargas críticas caídas</td></tr>
+        <tr><td><strong>Business Support+</strong></td><td>Cargas de producción</td><td>Atención 24/7 por teléfono, web y chat; todas las verificaciones de Trusted Advisor; respuesta en menos de 30 minutos ante una caída crítica</td></tr>
+        <tr><td><strong>Enterprise</strong></td><td>Cargas críticas para el negocio</td><td><strong>Gerente técnico de cuenta (TAM) designado</strong>; respuesta en menos de 15 minutos ante una caída crítica</td></tr>
+        <tr><td><strong>Unified Operations</strong></td><td>Cargas de misión crítica</td><td>TAM designado más un ingeniero especialista; respuesta en menos de 5 minutos ante una caída crítica</td></tr>
     </table>
+    <p><strong>Los planes cambiaron.</strong> Developer, Business y Enterprise On-Ramp terminan el 1/1/2027. La guía
+    vigente de Cloud Practitioner (CLF-C02) nombra los cuatro de la tabla, pero las evaluaciones del curso pueden seguir
+    usando los anteriores: Developer (consultas por mail en horario laboral), Business (24/7 y todas las verificaciones de
+    Trusted Advisor), Enterprise On-Ramp (acceso a un grupo de TAM) y Enterprise (TAM asignado).</p>
     <div class="caja examen">
-        <p>"<strong>TAM</strong> (gerente técnico de cuenta) asignado" → Enterprise. "El plan más económico con
-        <strong>todas</strong> las verificaciones de Trusted Advisor y soporte 24/7" → Business.</p>
+        <p>"El plan más económico con <strong>TAM</strong> (gerente técnico de cuenta) designado" → Enterprise. "El plan más económico con
+        <strong>todas</strong> las verificaciones de Trusted Advisor y soporte 24/7" → Business Support+ (en el curso, Business).</p>
     </div>
     <div class="caja trampa">
         <ul>
             <li><strong>Basic viene incluido en todas las cuentas.</strong> Los demás planes se contratan aparte, para
                 cualquier tipo de cuenta: tanto una de pruebas como una de producción crítica.</li>
-            <li>El <strong>TAM</strong> no está en todos los planes: solo en Enterprise (y en On-Ramp, compartido).</li>
+            <li>El <strong>TAM</strong> no está en todos los planes: solo en Enterprise y Unified Operations.</li>
             <li>El equipo de <strong>Concierge</strong> (Enterprise) atiende <strong>facturación y cuentas</strong>, no
                 problemas técnicos.</li>
         </ul>
@@ -249,9 +252,9 @@
         <p class="explicacion">La facturación unificada de Organizations junta las cuentas en una factura y suma el uso.</p>
     </div>
     <div class="ejercicio" data-correcta="2">
-        <p class="consigna">8. ¿Qué plan de soporte incluye un gerente técnico de cuenta (TAM) asignado?</p>
-        <div class="opciones"><button>Developer</button><button>Business</button><button>Enterprise</button></div>
-        <p class="explicacion">El TAM asignado es exclusivo de Enterprise. Enterprise On-Ramp da acceso a un grupo de TAM, no a uno propio.</p>
+        <p class="consigna">8. ¿Cuál es el plan de soporte más económico que incluye un gerente técnico de cuenta (TAM) asignado?</p>
+        <div class="opciones"><button>Basic</button><button>Business Support+</button><button>Enterprise</button></div>
+        <p class="explicacion">Enterprise y Unified Operations incluyen un TAM designado; Enterprise es el más económico de los dos.</p>
     </div>
     <div class="ejercicio" data-correcta="0">
         <p class="consigna">9. Por ley, los datos de los pacientes de un hospital no pueden salir del país. ¿Qué es lo primero a considerar al elegir la región?</p>
